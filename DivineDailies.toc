@@ -1,0 +1,11 @@
+## Interface: 16001, 120100, 120105
+## Title: Divine Dailies
+## Version: @project-version@
+## Author: XP Church
+## Notes: A daily and weekly habit checklist from XP Church.
+## SavedVariables: DivineDailiesDB
+## X-Localizations: enUS
+
+Core.lua
+UI.lua
+Settings.lua

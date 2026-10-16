@@ -1,0 +1,39 @@
+# Divine Dailies
+
+A daily and weekly habit checklist from XP Church, for World of Warcraft retail and World of Warcraft: Forever. These are real-life habits you check off yourself, not in-game quests.
+
+## Install
+
+1. Close WoW.
+2. Copy the `DivineDailies` folder into your client's `Interface/AddOns` folder.
+3. Start WoW and make sure Divine Dailies is enabled in the AddOns list on the character select screen.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/dailies`, `/divine` or `/xpc` | Open the checklist |
+| `/dailies settings` | Open or close settings (also a button in the window) |
+| `/dailies hide` | Close the checklist |
+| `/dailies reset daily` | Clear today's checks |
+| `/dailies reset weekly` | Clear this week's checks |
+| `/dailies help` | List the commands |
+
+Escape closes the settings window first, then the checklist.
+
+## Resets
+
+- Dailies reset at local midnight.
+- Weeklies reset Saturday at 23:59, local time.
+- Progress and settings are shared by every character on your account.
+
+## Settings
+
+- Open automatically on login or reload (on by default).
+- Post to guild chat when you finish all seven dailies or all seven weeklies (both on by default):
+  - "[XP Church] I finished all my Divine Dailies!"
+  - "[XP Church] I finished all my Divine Weeklies!"
+- Lock the window position.
+- Window size from 60% to 130%, and a reset for position and size.
+
+A guild post is sent only when you click the last unchecked item in a list while you're in a guild, and at most once per list per reset, across all your characters. Unchecking and rechecking a box doesn't post again. If the game blocks the message, it isn't retried.
