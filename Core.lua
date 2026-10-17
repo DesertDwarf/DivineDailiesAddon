@@ -156,13 +156,17 @@ function DD.ensureDatabase()
     if type(db.daily) ~= "table" then db.daily = {} end
     if type(db.weekly) ~= "table" then db.weekly = {} end
 
+    -- Periods only move forward. When clocks go back for daylight saving, an hour repeats;
+    -- a reset inside it would otherwise reopen yesterday and clear the checks twice.
+    -- Keys are YYYY-MM-DD, so string order is date order. DD.setReset may move a key
+    -- back on purpose, and sets it directly.
     local today = currentDayKey()
     local week = currentWeekKey()
-    if db.dayKey ~= today then
+    if db.dayKey == nil or today > db.dayKey then
         db.daily = {}
         db.dayKey = today
     end
-    if db.weekKey ~= week then
+    if db.weekKey == nil or week > db.weekKey then
         db.weekly = {}
         db.weekKey = week
     end
