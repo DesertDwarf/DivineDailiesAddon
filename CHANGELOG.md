@@ -10,3 +10,4 @@ First release under the name Divine Dailies (formerly XP Church Checklist).
 - `/dailies help` lists every command, including `/xpc`.
 - Closing the checklist also closes its settings window.
 - Guild posts use the current chat API.
+- Choose your own reset times: the daily reset time, and the weekly reset day and time. Change them in Settings (15-minute steps) or with `/dailies reset-time`. The defaults are still midnight and Saturday 11:59 PM, and changing them keeps your current checks.

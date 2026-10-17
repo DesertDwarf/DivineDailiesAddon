@@ -17,14 +17,18 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | `/dailies hide` | Close the checklist |
 | `/dailies reset daily` | Clear today's checks |
 | `/dailies reset weekly` | Clear this week's checks |
+| `/dailies reset-time` | Show when the lists reset |
+| `/dailies reset-time daily 4:00 am` | Set the daily reset time |
+| `/dailies reset-time weekly sunday 11:59 pm` | Set the weekly reset day and time (the time is optional) |
 | `/dailies help` | List the commands |
 
 Escape closes the settings window first, then the checklist.
 
 ## Resets
 
-- Dailies reset at local midnight.
-- Weeklies reset Saturday at 23:59, local time.
+- By default, dailies reset at midnight and weeklies reset Saturday at 11:59 PM, local time.
+- You can change both in Settings, in 15-minute steps, or to any exact minute with `/dailies reset-time`. Times can be typed as `4am`, `4:30 pm` or `16:30`, and days as a full name or the first three letters.
+- Changing a reset time keeps the checks you've already made, and doesn't send a second guild post.
 - Progress and settings are shared by every character on your account.
 
 ## Settings

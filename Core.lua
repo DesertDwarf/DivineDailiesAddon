@@ -26,23 +26,107 @@ DD.WEEKLY_ITEMS = {
 DD.MIN_SCALE = 0.6
 DD.MAX_SCALE = 1.3
 
-local DEFAULTS = { openOnLogin = true, announceDaily = true, announceWeekly = true, locked = false, scale = 1 }
+local MINUTES_PER_DAY = 24 * 60
 
-local function currentDayKey()
-    return date("%Y-%m-%d")
+-- Indexed like date("*t").wday: Sunday = 1 ... Saturday = 7.
+DD.WEEKDAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+
+-- Reset times are minutes after local midnight. The defaults are the pastor's:
+-- dailies at midnight, weeklies Saturday at 23:59.
+local DEFAULTS = {
+    openOnLogin = true, announceDaily = true, announceWeekly = true, locked = false, scale = 1,
+    dailyResetMinutes = 0, weeklyResetDay = 7, weeklyResetMinutes = 23 * 60 + 59,
+}
+
+local function isWholeNumberIn(value, low, high)
+    return value >= low and value <= high and value == math.floor(value)
 end
 
--- Week begins Saturday at 23:59 local time. Normalize calendar days at noon
+-- The date that a period began on, as a key. Calendar days are normalized at noon
 -- rather than subtracting seconds, so daylight-saving transitions stay safe.
-local function currentWeekKey()
+local function periodKey(daysBack)
     local parts = date("*t")
-    local daysSinceSaturday = parts.wday % 7 -- Saturday=7 -> 0, Sunday=1 -> 1
-    if daysSinceSaturday == 0 and (parts.hour < 23 or parts.min < 59) then
-        daysSinceSaturday = 7
-    end
-    parts.day = parts.day - daysSinceSaturday
+    parts.day = parts.day - daysBack
     parts.hour, parts.min, parts.sec = 12, 0, 0
     return date("%Y-%m-%d", time(parts))
+end
+
+local function minutesNow()
+    local parts = date("*t")
+    return parts.hour * 60 + parts.min, parts.wday
+end
+
+-- Before today's reset time, the day that is still open is yesterday.
+local function currentDayKey()
+    local now = minutesNow()
+    return periodKey(now < DD.db.settings.dailyResetMinutes and 1 or 0)
+end
+
+-- The week began on the most recent reset day, at its reset time.
+local function currentWeekKey()
+    local settings = DD.db.settings
+    local now, weekday = minutesNow()
+    local daysBack = (weekday - settings.weeklyResetDay) % 7
+    if daysBack == 0 and now < settings.weeklyResetMinutes then
+        daysBack = 7
+    end
+    return periodKey(daysBack)
+end
+
+-- 0 -> "12:00 AM", 1439 -> "11:59 PM".
+function DD.formatTime(minutes)
+    local hour, minute = math.floor(minutes / 60), minutes % 60
+    local hour12 = hour % 12
+    if hour12 == 0 then hour12 = 12 end
+    return string.format("%d:%02d %s", hour12, minute, hour < 12 and "AM" or "PM")
+end
+
+-- Accepts "4:00 am", "4am", "16:00" or "23:59". Returns minutes after midnight, or nil.
+local function parseTime(text)
+    local hour, minute, suffix = text:match("^(%d%d?):(%d%d)%s*([ap]m)$")
+    if not hour then
+        hour, suffix = text:match("^(%d%d?)%s*([ap]m)$")
+        minute = hour and "0"
+    end
+    if not hour then
+        hour, minute = text:match("^(%d%d?):(%d%d)$")
+    end
+    if not hour then return nil end
+    hour, minute = tonumber(hour), tonumber(minute)
+    if minute > 59 then return nil end
+    if suffix then
+        if hour < 1 or hour > 12 then return nil end
+        hour = hour % 12 + (suffix == "pm" and 12 or 0)
+    elseif hour > 23 then
+        return nil
+    end
+    return hour * 60 + minute
+end
+
+-- Accepts a full day name or its first three letters. Returns a wday index, or nil.
+local function parseWeekday(text)
+    if #text < 3 then return nil end
+    for index, name in ipairs(DD.WEEKDAYS) do
+        if name:lower():sub(1, #text) == text then return index end
+    end
+end
+
+-- Changing a reset time re-dates the open period instead of clearing it, so nobody
+-- loses today's checks and a list that already posted to guild can't post again.
+function DD.setReset(groupKey, minutes, weekday)
+    local db = DD.db
+    local keyField = groupKey == "daily" and "dayKey" or "weekKey"
+    if groupKey == "daily" then
+        db.settings.dailyResetMinutes = minutes
+    else
+        db.settings.weeklyResetMinutes = minutes
+        db.settings.weeklyResetDay = weekday or db.settings.weeklyResetDay
+    end
+    local newKey = groupKey == "daily" and currentDayKey() or currentWeekKey()
+    if db.announced[groupKey] == db[keyField] then db.announced[groupKey] = newKey end
+    db[keyField] = newKey
+    DD.refreshAll()
+    if DD.refreshSettings then DD.refreshSettings() end
 end
 
 -- Progress and settings live in DivineDailiesDB (declared in the TOC), shared by every
@@ -59,6 +143,15 @@ function DD.ensureDatabase()
         if type(db.settings[key]) ~= type(value) then db.settings[key] = value end
     end
     db.settings.scale = math.max(DD.MIN_SCALE, math.min(DD.MAX_SCALE, db.settings.scale))
+    if not isWholeNumberIn(db.settings.dailyResetMinutes, 0, MINUTES_PER_DAY - 1) then
+        db.settings.dailyResetMinutes = DEFAULTS.dailyResetMinutes
+    end
+    if not isWholeNumberIn(db.settings.weeklyResetMinutes, 0, MINUTES_PER_DAY - 1) then
+        db.settings.weeklyResetMinutes = DEFAULTS.weeklyResetMinutes
+    end
+    if not isWholeNumberIn(db.settings.weeklyResetDay, 1, 7) then
+        db.settings.weeklyResetDay = DEFAULTS.weeklyResetDay
+    end
     if type(db.announced) ~= "table" then db.announced = {} end
     if type(db.daily) ~= "table" then db.daily = {} end
     if type(db.weekly) ~= "table" then db.weekly = {} end
@@ -128,11 +221,39 @@ local function slashCommand(message)
         db.weekKey = currentWeekKey()
         DD.refreshAll()
         DD.print("Weekly checklist cleared.")
+    elseif command:match("^reset%-time") then
+        local dailyText = command:match("^reset%-time%s+daily%s+(.+)$")
+        local dayText, weeklyText = command:match("^reset%-time%s+weekly%s+(%a+)%s*(.*)$")
+        if dailyText then
+            local minutes = parseTime(dailyText)
+            if not minutes then
+                DD.print("Couldn't read that time. Try /dailies reset-time daily 4:00 am")
+                return
+            end
+            DD.setReset("daily", minutes)
+        elseif dayText then
+            local weekday = parseWeekday(dayText)
+            local minutes = weeklyText == "" and db.settings.weeklyResetMinutes or parseTime(weeklyText)
+            if not weekday or not minutes then
+                DD.print("Couldn't read that day or time. Try /dailies reset-time weekly sunday 11:59 pm")
+                return
+            end
+            DD.setReset("weekly", minutes, weekday)
+        elseif command ~= "reset-time" then
+            DD.print("Try /dailies reset-time daily 4:00 am, or /dailies reset-time weekly sunday 11:59 pm")
+            return
+        end
+        DD.print(string.format("Dailies reset at %s. Weeklies reset %s at %s. Local time.",
+            DD.formatTime(db.settings.dailyResetMinutes),
+            DD.WEEKDAYS[db.settings.weeklyResetDay], DD.formatTime(db.settings.weeklyResetMinutes)))
     elseif command == "help" then
         DD.print("/dailies, /divine or /xpc - show the checklist")
         DD.print("/dailies settings - open or close settings")
         DD.print("/dailies hide - close the checklist")
         DD.print("/dailies reset daily | reset weekly - clear that checklist")
+        DD.print("/dailies reset-time - show when the lists reset")
+        DD.print("/dailies reset-time daily <time> - e.g. daily 4:00 am")
+        DD.print("/dailies reset-time weekly <day> [time] - e.g. weekly sunday 11:59 pm")
     else
         DD.print("Unknown command. Type /dailies help for commands.")
     end

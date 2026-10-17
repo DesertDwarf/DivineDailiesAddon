@@ -20,6 +20,19 @@ local function swapSpecialFrame(from, to)
     end
 end
 
+-- Moves a reset time to the next or previous quarter hour, wrapping around midnight.
+-- An off-grid time such as 23:59 snaps to the neighboring quarter hour (00:00 or 23:45).
+local function stepMinutes(minutes, direction)
+    local step = 15
+    local stepped
+    if direction > 0 then
+        stepped = (math.floor(minutes / step) + 1) * step
+    else
+        stepped = (math.ceil(minutes / step) - 1) * step
+    end
+    return stepped % (24 * 60)
+end
+
 local function optionButton(parent, text, width, x, y, action)
     local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
     button:SetSize(width, 28)
@@ -38,7 +51,7 @@ local function createSettingsFrame()
     local settings = DD.db.settings
     local frame = CreateFrame("Frame", SETTINGS_FRAME_NAME, mainFrame, "BackdropTemplate")
     frame:Hide() -- Frames start out shown; DD.toggleSettings shows it.
-    frame:SetSize(470, 366)
+    frame:SetSize(470, 446)
     frame:SetPoint("CENTER")
     frame:SetFrameLevel(mainFrame:GetFrameLevel() + 20)
     frame:EnableMouse(true)
@@ -84,10 +97,48 @@ local function createSettingsFrame()
         mainFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
         setScale(0)
     end)
+
+    -- Reset times: 15-minute steps here; /dailies reset-time sets any exact minute.
+    local function rowText(x, y, anchor)
+        local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        text:SetPoint(anchor, frame, "TOPLEFT", x, y - 14)
+        return text
+    end
+    rowText(36, -287, "LEFT"):SetText("Daily reset")
+    rowText(36, -325, "LEFT"):SetText("Weekly reset")
+    local dailyTimeText = rowText(364, -287, "CENTER")
+    local weeklyTimeText = rowText(364, -325, "CENTER")
+    local weeklyDayText = rowText(206, -325, "CENTER")
+    local function syncResetLabels()
+        dailyTimeText:SetText(DD.formatTime(settings.dailyResetMinutes))
+        weeklyTimeText:SetText(DD.formatTime(settings.weeklyResetMinutes))
+        weeklyDayText:SetText(DD.WEEKDAYS[settings.weeklyResetDay])
+    end
+    DD.refreshSettings = syncResetLabels
+    syncResetLabels()
+    optionButton(frame, "-", 28, 290, -287, function()
+        DD.setReset("daily", stepMinutes(settings.dailyResetMinutes, -1))
+    end)
+    optionButton(frame, "+", 28, 410, -287, function()
+        DD.setReset("daily", stepMinutes(settings.dailyResetMinutes, 1))
+    end)
+    optionButton(frame, "<", 28, 132, -325, function()
+        DD.setReset("weekly", settings.weeklyResetMinutes, (settings.weeklyResetDay - 2) % 7 + 1)
+    end)
+    optionButton(frame, ">", 28, 252, -325, function()
+        DD.setReset("weekly", settings.weeklyResetMinutes, settings.weeklyResetDay % 7 + 1)
+    end)
+    optionButton(frame, "-", 28, 290, -325, function()
+        DD.setReset("weekly", stepMinutes(settings.weeklyResetMinutes, -1))
+    end)
+    optionButton(frame, "+", 28, 410, -325, function()
+        DD.setReset("weekly", stepMinutes(settings.weeklyResetMinutes, 1))
+    end)
+
     local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    note:SetPoint("TOP", 0, -284)
+    note:SetPoint("TOP", 0, -368)
     note:SetText("Guild posts: once per list per reset. Settings save automatically.")
-    optionButton(frame, "DONE", 120, 175, -315, function() frame:Hide() end)
+    optionButton(frame, "DONE", 120, 175, -399, function() frame:Hide() end)
 
     frame:SetScript("OnShow", function() swapSpecialFrame(DD.MAIN_FRAME_NAME, SETTINGS_FRAME_NAME) end)
     frame:SetScript("OnHide", function() swapSpecialFrame(SETTINGS_FRAME_NAME, DD.MAIN_FRAME_NAME) end)

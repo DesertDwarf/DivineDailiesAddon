@@ -78,7 +78,10 @@ function DD.refreshAll()
     if not mainFrame then return end
     refreshPanel(dailyPanel, DD.DAILY_ITEMS, DD.db.daily)
     refreshPanel(weeklyPanel, DD.WEEKLY_ITEMS, DD.db.weekly)
-    footerText:SetText("DAILIES RESET AT MIDNIGHT  |  WEEKLIES RESET SAT 11:59 PM  |  LOCAL TIME  |  SHARED ACROSS CHARACTERS")
+    local settings = DD.db.settings
+    local dailyTime = settings.dailyResetMinutes == 0 and "MIDNIGHT" or DD.formatTime(settings.dailyResetMinutes)
+    footerText:SetText(string.format("DAILIES RESET AT %s  |  WEEKLIES RESET %s %s  |  LOCAL TIME  |  SHARED ACROSS CHARACTERS",
+        dailyTime, DD.WEEKDAYS[settings.weeklyResetDay]:sub(1, 3):upper(), DD.formatTime(settings.weeklyResetMinutes)))
 end
 
 local function makeTaskRow(panel, item, index, groupKey)
