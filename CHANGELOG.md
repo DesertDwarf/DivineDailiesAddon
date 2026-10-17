@@ -1,8 +1,3 @@
----
-comments:
-  version: 1
-  threads: []
----
 # Divine Dailies
 
 ## v1.2.0
