@@ -212,6 +212,8 @@ local function slashCommand(message)
     elseif command == "show" or command == "open" or command == "" then
         DD.refreshAll()
         DD.mainFrame:Show()
+    elseif command == "verse" then
+        DD.toggleVerse()
     elseif command == "settings" or command == "options" then
         DD.mainFrame:Show()
         DD.toggleSettings()
@@ -252,6 +254,7 @@ local function slashCommand(message)
             DD.WEEKDAYS[db.settings.weeklyResetDay], DD.formatTime(db.settings.weeklyResetMinutes)))
     elseif command == "help" then
         DD.print("/dailies, /divine or /xpc - show the checklist")
+        DD.print("/dailies verse - open or close the verse of the day")
         DD.print("/dailies settings - open or close settings")
         DD.print("/dailies hide - close the checklist")
         DD.print("/dailies reset daily | reset weekly - clear that checklist")

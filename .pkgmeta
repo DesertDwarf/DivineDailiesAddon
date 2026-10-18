@@ -8,3 +8,4 @@ ignore:
   - .github
   - .gitattributes
   - .gitignore
+  - tools

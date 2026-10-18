@@ -7,5 +7,7 @@
 ## X-Localizations: enUS
 
 Core.lua
+Verses.lua
 UI.lua
 Settings.lua
+Verse.lua

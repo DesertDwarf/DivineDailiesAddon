@@ -44,6 +44,43 @@ end
 DD.COLORS = COLORS
 DD.addBackdrop = addBackdrop
 
+-- Escape hides every shown frame in UISpecialFrames in one pass, so listing every window
+-- would close them all at once. This addon keeps a single entry there instead, naming the
+-- most recently opened window that is still open, so each press closes one window. The
+-- entry is replaced in place, never added or removed, because this runs while the game is
+-- looping over the list. When nothing is open it names the (hidden) main window.
+local escapeStack = {}
+local escapeEntry = DD.MAIN_FRAME_NAME
+
+local function syncEscapeEntry()
+    local wanted = escapeStack[#escapeStack] or DD.MAIN_FRAME_NAME
+    for index, name in ipairs(UISpecialFrames) do
+        if name == escapeEntry then
+            UISpecialFrames[index] = wanted
+            break
+        end
+    end
+    escapeEntry = wanted
+end
+
+local function removeFromEscape(name)
+    for index = #escapeStack, 1, -1 do
+        if escapeStack[index] == name then table.remove(escapeStack, index) end
+    end
+end
+
+function DD.closeWithEscape(frame, name)
+    frame:HookScript("OnShow", function()
+        removeFromEscape(name)
+        escapeStack[#escapeStack + 1] = name
+        syncEscapeEntry()
+    end)
+    frame:HookScript("OnHide", function()
+        removeFromEscape(name)
+        syncEscapeEntry()
+    end)
+end
+
 local function setTaskAppearance(row, item, values, index)
     local checked = values[item.id] == true
     local bgColor = (index % 2 == 0) and COLORS.rowAlt or COLORS.row
@@ -274,12 +311,23 @@ function DD.createMainFrame()
     label:SetText("SETTINGS")
     label:SetTextColor(0, 1, 0)
     options:SetScript("OnClick", function() DD.toggleSettings() end)
+
+    local verse = CreateFrame("Button", nil, mainFrame, "BackdropTemplate")
+    verse:SetSize(170, 28)
+    verse:SetPoint("RIGHT", options, "LEFT", -12, 0)
+    addBackdrop(verse, COLORS.row)
+    local verseLabel = verse:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    verseLabel:SetAllPoints()
+    verseLabel:SetText("VERSE OF THE DAY")
+    verseLabel:SetTextColor(0, 1, 0)
+    verse:SetScript("OnClick", function() DD.toggleVerse() end)
+
     local commandHint = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     commandHint:SetPoint("LEFT", options, "RIGHT", 12, 0)
     commandHint:SetText("type /dailies to open addon")
     commandHint:SetTextColor(COLORS.muted[1], COLORS.muted[2], COLORS.muted[3])
-    -- Escape closes frames listed here. Settings.lua swaps this entry while settings is open.
     table.insert(UISpecialFrames, DD.MAIN_FRAME_NAME)
+    DD.closeWithEscape(mainFrame, DD.MAIN_FRAME_NAME)
 
     mainFrame:Hide()
     DD.refreshAll()

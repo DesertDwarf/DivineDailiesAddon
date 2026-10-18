@@ -13,6 +13,7 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | Command | What it does |
 | --- | --- |
 | `/dailies`, `/divine` or `/xpc` | Open the checklist |
+| `/dailies verse` | Open or close the verse of the day (also a button in the window) |
 | `/dailies settings` | Open or close settings (also a button in the window) |
 | `/dailies hide` | Close the checklist |
 | `/dailies reset daily` | Clear today's checks |
@@ -22,7 +23,7 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | `/dailies reset-time weekly sunday 11:59 pm` | Set the weekly reset day and time (the time is optional) |
 | `/dailies help` | List the commands |
 
-Escape closes the settings window first, then the checklist.
+Escape closes the most recently opened window first, one window per press.
 
 ## Resets
 
@@ -30,6 +31,12 @@ Escape closes the settings window first, then the checklist.
 - You can change both in Settings, in 15-minute steps, or to any exact minute with `/dailies reset-time`. Times can be typed as `4am`, `4:30 pm` or `16:30`, and days as a full name or the first three letters.
 - Changing a reset time keeps the checks you've already made, and doesn't send a second guild post.
 - Progress and settings are shared by every character on your account.
+
+## Verse of the day
+
+The VERSE OF THE DAY button opens a separate window with today's verse in the King James Version. Long passages scroll. Use PREVIOUS and NEXT to read earlier verses, back to January 1, but never past today, and TODAY to jump back. The new day's verse appears at your daily reset time.
+
+The verses are in `Verses.lua`, which `tools/build-verses.js` generates. This release ships a sample list of 31 well-known verses, repeated through the year.
 
 ## Settings
 
@@ -41,3 +48,12 @@ Escape closes the settings window first, then the checklist.
 - Window size from 60% to 130%, and a reset for position and size.
 
 A guild post is sent only when you click the last unchecked item in a list while you're in a guild, and at most once per list per reset, across all your characters. Unchecking and rechecking a box doesn't post again. If the game blocks the message, it isn't retried.
+
+## Building the verse list
+
+Requires Node 18 or later. The `tools` folder isn't included in releases.
+
+- `node tools/build-verses.js --sample` repeats `tools/sample-references.txt` through the year.
+- `YVP_APP_KEY=<key> node tools/build-verses.js --youversion` uses YouVersion's verse-of-the-day calendar for the references. Only do this once YouVersion has agreed to the addon including their calendar.
+
+Either way, the verse text comes from the public-domain King James Version, through bible-api.com. Re-run once a year and release the new `Verses.lua`.

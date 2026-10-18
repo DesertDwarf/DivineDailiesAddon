@@ -7,19 +7,6 @@ local SETTINGS_FRAME_NAME = "DivineDailiesSettings"
 
 local settingsFrame -- Created the first time the window is opened.
 
--- Escape hides every shown frame in UISpecialFrames in one pass, so listing both windows
--- closed both at once. Only one of them is listed at a time instead: the settings window
--- while it is open, the main window otherwise. The entry is replaced in place, never added,
--- because this runs while the game is looping over the list.
-local function swapSpecialFrame(from, to)
-    for index, name in ipairs(UISpecialFrames) do
-        if name == from then
-            UISpecialFrames[index] = to
-            return
-        end
-    end
-end
-
 -- Moves a reset time to the next or previous quarter hour, wrapping around midnight.
 -- An off-grid time such as 23:59 snaps to the neighboring quarter hour (00:00 or 23:45).
 local function stepMinutes(minutes, direction)
@@ -140,8 +127,7 @@ local function createSettingsFrame()
     note:SetText("Guild posts: once per list per reset. Settings save automatically.")
     optionButton(frame, "DONE", 120, 175, -399, function() frame:Hide() end)
 
-    frame:SetScript("OnShow", function() swapSpecialFrame(DD.MAIN_FRAME_NAME, SETTINGS_FRAME_NAME) end)
-    frame:SetScript("OnHide", function() swapSpecialFrame(SETTINGS_FRAME_NAME, DD.MAIN_FRAME_NAME) end)
+    DD.closeWithEscape(frame, SETTINGS_FRAME_NAME)
     -- Closing the checklist closes settings too, so it never reopens on its own with the checklist.
     mainFrame:HookScript("OnHide", function() frame:Hide() end)
     return frame
