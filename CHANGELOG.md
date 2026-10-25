@@ -11,5 +11,6 @@ First release under the name Divine Dailies (formerly XP Church Checklist).
 - Closing the checklist also closes its settings window.
 - Guild posts use the current chat API.
 - New verse of the day window (`/dailies verse`, or the button in the checklist). Read earlier verses back to January 1 with PREVIOUS and NEXT. King James Version; this release uses a sample list of verses.
+- Links you can copy: xpchurch.com in the checklist window, and www.bible.com with the verse credit.
 - Escape closes one window per press, most recently opened first.
 - Choose your own reset times: the daily reset time, and the weekly reset day and time. Change them in Settings (15-minute steps) or with `/dailies reset-time`. The defaults are still midnight and Saturday 11:59 PM, and changing them keeps your current checks.

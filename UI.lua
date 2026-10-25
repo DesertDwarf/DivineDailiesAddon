@@ -322,6 +322,9 @@ function DD.createMainFrame()
     verseLabel:SetTextColor(0, 1, 0)
     verse:SetScript("OnClick", function() DD.toggleVerse() end)
 
+    local churchLink = DD.linkButton(mainFrame, "xpchurch.com", "XP CHURCH WEBSITE", DD.CHURCH_URL)
+    churchLink:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 20, 45)
+
     local commandHint = mainFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     commandHint:SetPoint("LEFT", options, "RIGHT", 12, 0)
     commandHint:SetText("type /dailies to open addon")

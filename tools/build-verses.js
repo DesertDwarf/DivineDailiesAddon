@@ -110,8 +110,10 @@ async function main() {
     texts.set(reference, await kjvText(reference));
     process.stdout.write('.');
   }
-  const source = mode === '--youversion'
-    ? 'Verse of the Day: YouVersion  |  Text: King James Version'
+  const youversion = mode === '--youversion';
+  // YouVersion asked to be credited with a link to bible.com (email to Ric, 2026-10-25).
+  const source = youversion
+    ? 'Verse of the Day: YouVersion  |  Text: King James Version  |'
     : 'Sample verses, King James Version';
   const lines = [
     '-- Verses.lua',
@@ -121,6 +123,10 @@ async function main() {
     'local _, DD = ...',
     '',
     `DD.VERSES_SOURCE = ${luaString(source)}`,
+    ...(youversion ? [
+      `DD.VERSES_LINK = ${luaString('https://www.bible.com')}`,
+      `DD.VERSES_LINK_LABEL = ${luaString('www.bible.com')}`,
+    ] : []),
     '',
     'DD.VERSES = {',
   ];

@@ -38,6 +38,13 @@ The VERSE OF THE DAY button opens a separate window with today's verse in the Ki
 
 The verses are in `Verses.lua`, which `tools/build-verses.js` generates. This release ships a sample list of 31 well-known verses, repeated through the year.
 
+## Links
+
+Addons can't open a web browser, so links open a small box with the address already selected. Press Ctrl+C to copy it, then paste it into your browser.
+
+- **xpchurch.com**, at the bottom left of the checklist window: XP Church's website.
+- **www.bible.com**, in the verse window's credit line, once the addon uses YouVersion's Verse of the Day.
+
 ## Settings
 
 - Open automatically on login or reload (on by default).
@@ -49,9 +56,14 @@ The verses are in `Verses.lua`, which `tools/build-verses.js` generates. This re
 
 A guild post is sent only when you click the last unchecked item in a list while you're in a guild, and at most once per list per reset, across all your characters. Unchecking and rechecking a box doesn't post again. If the game blocks the message, it isn't retried.
 
-## Building the verse list
+## Building and testing
 
-Requires Node 18 or later. The `tools` folder isn't included in releases.
+Requires Node 18 or later. The `tools` folder isn't included in releases. Run `npm install` in `tools` once.
+
+- `npm test` (in `tools`) checks every Lua file's syntax and runs the tests in `tools/test`, outside the game.
+- `tools/make-zip.bat` builds a test zip in `dist`.
+
+### The verse list
 
 - `node tools/build-verses.js --sample` repeats `tools/sample-references.txt` through the year.
 - `YVP_APP_KEY=<key> node tools/build-verses.js --youversion` uses YouVersion's verse-of-the-day calendar for the references. Only do this once YouVersion has agreed to the addon including their calendar.

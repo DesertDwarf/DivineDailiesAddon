@@ -115,9 +115,19 @@ local function createVerseFrame()
     frame.text:SetJustifyH("LEFT")
     frame.text:SetSpacing(3)
 
-    local source = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    source:SetPoint("BOTTOM", 0, 56)
+    -- Credit line, centered as one row: source text, then the source's link if it has one.
+    local credit = CreateFrame("Frame", nil, frame)
+    credit:SetPoint("BOTTOM", 0, 54)
+    local source = credit:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    source:SetPoint("LEFT")
     source:SetText(DD.VERSES_SOURCE or "")
+    local creditWidth = source:GetStringWidth()
+    if DD.VERSES_LINK then
+        local link = DD.linkButton(credit, DD.VERSES_LINK_LABEL, "BIBLE.COM", DD.VERSES_LINK)
+        link:SetPoint("LEFT", source, "RIGHT", 8, 0)
+        creditWidth = creditWidth + 8 + link:GetWidth()
+    end
+    credit:SetSize(creditWidth, 16)
 
     frame.previous = navButton(frame, "< PREVIOUS", 130, "BOTTOMRIGHT", -78, function() step(1) end)
     frame.today = navButton(frame, "TODAY", 120, "BOTTOM", 0, function() daysBack = 0; refreshVerse() end)
