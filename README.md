@@ -36,7 +36,7 @@ Escape closes the most recently opened window first, one window per press.
 
 The VERSE OF THE DAY button opens a separate window with today's verse in the King James Version. Long passages scroll. Use PREVIOUS and NEXT to read earlier verses, back to January 1, but never past today, and TODAY to jump back. The new day's verse appears at your daily reset time.
 
-The verses are in `Verses.lua`, which `tools/build-verses.js` generates. This release ships a sample list of 31 well-known verses, repeated through the year.
+The verses are in `Verses.lua`, which `tools/build-verses.js` generates. The verses follow YouVersion's Verse of the Day calendar, used with YouVersion's permission, in the King James Version. The credit line links to www.bible.com, as YouVersion asked.
 
 ## Links
 
