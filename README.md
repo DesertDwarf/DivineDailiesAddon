@@ -13,7 +13,6 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | Command | What it does |
 | --- | --- |
 | `/dailies`, `/divine` or `/xpc` | Open the checklist |
-| `/dailies verse` | Open or close the verse of the day (also a button in the window) |
 | `/dailies settings` | Open or close settings (also a button in the window) |
 | `/dailies hide` | Close the checklist |
 | `/dailies reset daily` | Clear today's checks |
@@ -32,18 +31,11 @@ Escape closes the most recently opened window first, one window per press.
 - Changing a reset time keeps the checks you've already made, and doesn't send a second guild post.
 - Progress and settings are shared by every character on your account.
 
-## Verse of the day
-
-The VERSE OF THE DAY button opens a separate window with today's verse in the King James Version. Long passages scroll. Use PREVIOUS and NEXT to read earlier verses, back to January 1, but never past today, and TODAY to jump back. The new day's verse appears at your daily reset time.
-
-The verses are in `Verses.lua`, which `tools/build-verses.js` generates. The verses follow YouVersion's Verse of the Day calendar, used with YouVersion's permission, in the King James Version. The credit line links to www.bible.com, as YouVersion asked.
-
 ## Links
 
 Addons can't open a web browser, so links open a small box with the address already selected. Press Ctrl+C to copy it, then paste it into your browser.
 
 - **xpchurch.com**, at the bottom left of the checklist window: XP Church's website.
-- **www.bible.com**, in the verse window's credit line, once the addon uses YouVersion's Verse of the Day.
 
 ## Settings
 
@@ -63,9 +55,10 @@ Requires Node 18 or later. The `tools` folder isn't included in releases. Run `n
 - `npm test` (in `tools`) checks every Lua file's syntax and runs the tests in `tools/test`, outside the game.
 - `tools/make-zip.bat` builds a test zip in `dist`.
 
-### The verse list
+## Verse of the day (on hold)
 
-- `node tools/build-verses.js --sample` repeats `tools/sample-references.txt` through the year.
-- `YVP_APP_KEY=<key> node tools/build-verses.js --youversion` uses YouVersion's verse-of-the-day calendar for the references. Only do this once YouVersion has agreed to the addon including their calendar.
+A verse of the day window was built and then taken out of the addon while the church decides which Bible translation to use. It is kept in git, complete with its build script and tests:
 
-Either way, the verse text comes from the public-domain King James Version, through bible-api.com. Re-run once a year and release the new `Verses.lua`.
+- Tag `verse-of-the-day-v1` and branch `verse-of-the-day` point at the finished feature.
+- To bring it back, revert the commit that removed it: `git revert <commit>`, where `<commit>` is the "Move the verse of the day out of the addon" commit (`git log --oneline --grep "Move the verse"` finds it). Then run `npm install` and `npm test` in `tools`, and rebuild `Verses.lua` with `tools/build-verses.js` for the chosen translation.
+- The verse calendar comes from YouVersion, which allowed the addon to store the references. NIV text needs Biblica's written permission first; King James Version text needs no permission.

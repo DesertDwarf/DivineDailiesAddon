@@ -32,11 +32,9 @@ C_Timer = { After = function(_, fn) fn() end }
 C_ChatInfo = { SendChatMessage = function() end }
 
 local DD = {}
-for _, src in ipairs({ SRC.Core, SRC.Verses, SRC.UI, SRC.Links, SRC.Settings, SRC.Verse }) do
+for _, src in ipairs({ SRC.Core, SRC.UI, SRC.Links, SRC.Settings }) do
   assert(load(src))("DivineDailies", DD)
 end
-DD.VERSES_LINK, DD.VERSES_LINK_LABEL = "https://www.bible.com", "www.bible.com" -- exercise the YouVersion credit
-DD.VERSES_COPYRIGHT = "Test copyright notice" -- exercise the copyright tooltip
 
 local passes, failures = 0, 0
 local function check(name, got, want)
@@ -47,7 +45,6 @@ loader.scripts.OnEvent(loader, "ADDON_LOADED", "DivineDailies")
 check("main frame built", DD.mainFrame ~= nil, true)
 DD.mainFrame:Show()
 DD.toggleSettings()
-DD.toggleVerse()
 SlashCmdList.DIVINEDAILIES("help")
 
 -- Find the link buttons and click them.
@@ -56,7 +53,6 @@ for _, f in ipairs(allFrames) do
   if f.scripts.OnClick and f.text and type(f.text) == "table" and f.text.text then links[f.text.text] = f end
 end
 check("church link exists", links["xpchurch.com"] ~= nil, true)
-check("bible.com link exists", links["www.bible.com"] ~= nil, true)
 links["xpchurch.com"].scripts.OnClick()
 local popup; for _, f in ipairs(allFrames) do if f.name == "DivineDailiesLink" then popup = f end end
 check("popup shown", popup.shown, true)
@@ -67,13 +63,7 @@ check("read-only", popup.box.text, "https://xpchurch.com")
 check("escape entry is the popup", UISpecialFrames[1], "DivineDailiesLink")
 popup.box.scripts.OnKeyDown(popup.box, "C")
 check("closes after Ctrl+C", popup.shown, false)
-check("escape entry back to verse", UISpecialFrames[1], "DivineDailiesVerse")
-links["www.bible.com"].scripts.OnClick()
-check("bible url", popup.box.text, "https://www.bible.com")
-links["www.bible.com"].scripts.OnEnter(links["www.bible.com"]); links["www.bible.com"].scripts.OnLeave(links["www.bible.com"])
--- Hovering the verse credit shows the copyright notice.
-local credit; for _, f in ipairs(allFrames) do if f.scripts.OnEnter and rawget(f, "text") == nil then credit = f end end
-check("copyright credit hoverable", credit ~= nil, true)
-if credit then credit.scripts.OnEnter(credit); credit.scripts.OnLeave(credit) end
+check("escape entry back to settings", UISpecialFrames[1], "DivineDailiesSettings")
+links["xpchurch.com"].scripts.OnEnter(links["xpchurch.com"]); links["xpchurch.com"].scripts.OnLeave(links["xpchurch.com"])
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end
