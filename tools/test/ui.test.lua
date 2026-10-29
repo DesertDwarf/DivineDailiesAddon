@@ -36,6 +36,7 @@ for _, src in ipairs({ SRC.Core, SRC.Verses, SRC.UI, SRC.Links, SRC.Settings, SR
   assert(load(src))("DivineDailies", DD)
 end
 DD.VERSES_LINK, DD.VERSES_LINK_LABEL = "https://www.bible.com", "www.bible.com" -- exercise the YouVersion credit
+DD.VERSES_COPYRIGHT = "Test copyright notice" -- exercise the copyright tooltip
 
 local passes, failures = 0, 0
 local function check(name, got, want)
@@ -70,5 +71,9 @@ check("escape entry back to verse", UISpecialFrames[1], "DivineDailiesVerse")
 links["www.bible.com"].scripts.OnClick()
 check("bible url", popup.box.text, "https://www.bible.com")
 links["www.bible.com"].scripts.OnEnter(links["www.bible.com"]); links["www.bible.com"].scripts.OnLeave(links["www.bible.com"])
+-- Hovering the verse credit shows the copyright notice.
+local credit; for _, f in ipairs(allFrames) do if f.scripts.OnEnter and rawget(f, "text") == nil then credit = f end end
+check("copyright credit hoverable", credit ~= nil, true)
+if credit then credit.scripts.OnEnter(credit); credit.scripts.OnLeave(credit) end
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

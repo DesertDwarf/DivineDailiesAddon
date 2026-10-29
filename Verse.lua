@@ -128,6 +128,16 @@ local function createVerseFrame()
         creditWidth = creditWidth + 8 + link:GetWidth()
     end
     credit:SetSize(creditWidth, 16)
+    -- Copyrighted translations ship their full notice; hovering the credit shows it.
+    if DD.VERSES_COPYRIGHT then
+        credit:EnableMouse(true)
+        credit:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(DD.VERSES_COPYRIGHT, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        credit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
 
     frame.previous = navButton(frame, "< PREVIOUS", 130, "BOTTOMRIGHT", -78, function() step(1) end)
     frame.today = navButton(frame, "TODAY", 120, "BOTTOM", 0, function() daysBack = 0; refreshVerse() end)
