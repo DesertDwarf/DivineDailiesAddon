@@ -29,7 +29,8 @@ local function isInterval(minutes)
 end
 
 -- Saved per reminder in DivineDailiesDB.reminders[key]: enabled, minutes, repeating,
--- nextDue (a time() value) and doneDay (the day key on which "Done for today" was used).
+-- checkOnDone (DONE FOR TODAY also checks the habit off), nextDue (a time() value) and
+-- doneDay (the day key on which DONE FOR TODAY was used).
 local function reminderState(reminder)
     local db = DD.db
     if type(db.reminders) ~= "table" then db.reminders = {} end
@@ -41,6 +42,7 @@ local function reminderState(reminder)
     if type(state.enabled) ~= "boolean" then state.enabled = false end
     if not isInterval(state.minutes) then state.minutes = reminder.minutes end
     if type(state.repeating) ~= "boolean" then state.repeating = reminder.repeating end
+    if type(state.checkOnDone) ~= "boolean" then state.checkOnDone = true end
     if type(state.nextDue) ~= "number" then state.nextDue = time() + state.minutes * 60 end
     return state
 end
@@ -76,6 +78,14 @@ local function popupButton(parent, text, width, x, action)
     return button
 end
 
+-- Checks the habit off just as clicking it in the checklist would, guild post included.
+local function checkHabit(reminder)
+    if DD.db.daily[reminder.key] then return end
+    DD.db.daily[reminder.key] = true
+    DD.announceCompletion("daily")
+    DD.refreshAll()
+end
+
 local function answer(action)
     for _, reminder in ipairs(shownReminders) do
         local state = reminderState(reminder)
@@ -83,7 +93,10 @@ local function answer(action)
             restart(state, SNOOZE_SECONDS)
         else
             restart(state)
-            if action == "today" then state.doneDay = DD.db.dayKey end
+            if action == "today" then
+                state.doneDay = DD.db.dayKey
+                if state.checkOnDone then checkHabit(reminder) end
+            end
         end
     end
 end
@@ -223,7 +236,7 @@ local function reminderSection(frame, reminder, y, syncs)
     local state = reminderState(reminder)
 
     local panel = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    panel:SetSize(438, 108)
+    panel:SetSize(438, 136)
     panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y)
     DD.addBackdrop(panel, COLORS.panel, 12)
 
@@ -261,12 +274,19 @@ local function reminderSection(frame, reminder, y, syncs)
     end)
     keepGoing:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -78)
 
+    local checkOff = checkBox(body, "DONE FOR TODAY also checks it off", function(self)
+        state.checkOnDone = not state.checkOnDone
+        self:SetChecked(state.checkOnDone)
+    end)
+    checkOff:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -106)
+
     local on
     local function sync()
         on:SetChecked(state.enabled)
         body:SetAlpha(state.enabled and 1 or 0.4)
         intervalLabel:SetText(intervalText(state.minutes))
         keepGoing:SetChecked(state.repeating)
+        checkOff:SetChecked(state.checkOnDone)
     end
     on = checkBox(panel, "On", function()
         state.enabled = not state.enabled
@@ -285,7 +305,7 @@ function DD.buildReminderPage(page)
     local y = -49
     for _, reminder in ipairs(REMINDERS) do
         reminderSection(page, reminder, y, syncs)
-        y = y - 120
+        y = y - 148
     end
 
     local note = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

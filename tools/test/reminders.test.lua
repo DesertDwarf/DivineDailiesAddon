@@ -149,8 +149,11 @@ tick(30)
 check("combined popup", popupText(), "Time to hydrate!\nTime to move your body!")
 
 -- DONE FOR TODAY silences both until the next daily reset.
+DD.db.daily.hydrate, DD.db.daily.movement = nil, nil
 click("DONE FOR TODAY")
 check("done for today marks the day", hydrate().doneDay, DD.db.dayKey)
+check("done for today checks off HYDRATE", DD.db.daily.hydrate, true)
+check("done for today checks off MOVE YOUR BODY", DD.db.daily.movement, true)
 tick(60); tick(60); tick(60)
 check("quiet for the rest of the day", popupShown(), false)
 -- Next day (default reset is midnight): reminders come back within one interval.
@@ -158,6 +161,15 @@ NOW = os.time({ year = 2026, month = 10, day = 30, hour = 9, min = 0, sec = 0 })
 tick(60)
 check("back the next day", popupShown(), true)
 click("DONE")
+
+-- With "also checks it off" turned off, DONE FOR TODAY only silences the reminder.
+hydrate().checkOnDone = false
+DD.db.daily.hydrate = nil
+hydrate().nextDue = NOW
+tick(0)
+click("DONE FOR TODAY")
+check("silences without checking off", DD.db.daily.hydrate, nil)
+hydrate().checkOnDone = true; hydrate().doneDay = nil
 
 -- MOVE YOUR BODY stops once its box is checked (not repeating); HYDRATE keeps going.
 DD.db.daily.movement = true
@@ -185,6 +197,7 @@ tick(0)
 check("bad enabled -> off", hydrate().enabled, false)
 check("bad minutes -> default", hydrate().minutes, 30)
 check("bad repeating -> default", hydrate().repeating, true)
+check("missing checkOnDone -> on", hydrate().checkOnDone, true)
 check("bad nextDue -> number", type(hydrate().nextDue), "number")
 
 -- The settings window and TEST preview build and leave timers alone.
@@ -198,11 +211,17 @@ click("DONE FOR TODAY")
 check("test leaves timers alone", hydrate().nextDue, before)
 check("test leaves day alone", hydrate().doneDay == DD.db.dayKey, false)
 
--- The window's checkboxes: per reminder, "Keep reminding" is built before "On".
+-- The tab's checkboxes, per reminder in build order: "Keep reminding", "DONE FOR TODAY also
+-- checks it off", then "On".
 local boxes = {}
 for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then boxes[#boxes + 1] = f end end
-check("four checkboxes", #boxes, 4)
-local keepHydrate, onHydrate, keepMovement, onMovement = boxes[1], boxes[2], boxes[3], boxes[4]
+check("six checkboxes", #boxes, 6)
+local keepHydrate, checkOffHydrate, onHydrate = boxes[1], boxes[2], boxes[3]
+local keepMovement, checkOffMovement, onMovement = boxes[4], boxes[5], boxes[6]
+check("DONE FOR TODAY checks off by default", hydrate().checkOnDone, true)
+checkOffHydrate.scripts.OnClick(checkOffHydrate)
+check("check-off box toggles", hydrate().checkOnDone, false)
+checkOffHydrate.scripts.OnClick(checkOffHydrate)
 local wasOn, wasKeep = hydrate().enabled, movement().repeating
 onHydrate.scripts.OnClick(onHydrate)
 check("On toggles hydrate", hydrate().enabled, not wasOn)

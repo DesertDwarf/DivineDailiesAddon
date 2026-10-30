@@ -46,12 +46,13 @@ Optional pop-up reminders for HYDRATE and MOVE YOUR BODY, both off by default. S
 - Turn it on or off.
 - Choose how often: 10, 15, 20 or 30 minutes, 1 hour, 1 hour 30 minutes, or 2 hours.
 - Choose whether it keeps reminding after you've checked that habit off for the day. By default HYDRATE does and MOVE YOUR BODY doesn't.
+- Choose whether DONE FOR TODAY also checks that habit off on the checklist (on by default). If that completes your dailies, the guild post goes out just as if you'd clicked the box.
 
 A reminder that comes due during combat, a boss encounter or a cinematic waits, and shows as soon as that's over. If both come due together, they share one pop-up. Its buttons:
 
 - **DONE**: start the timer over. Closing the pop-up with Escape does the same.
 - **SNOOZE 10 MIN**: remind again in 10 minutes.
-- **DONE FOR TODAY**: no more of that reminder until your daily reset.
+- **DONE FOR TODAY**: no more of that reminder until your daily reset, and, unless you've turned it off, check that habit off.
 
 The timers count time you're logged in: logging in starts them over, but a `/reload` doesn't. TEST REMINDER on that tab shows the pop-up without changing any timers.
 

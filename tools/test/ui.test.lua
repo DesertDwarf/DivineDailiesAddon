@@ -80,6 +80,6 @@ local settingsFrame; for _, f in ipairs(allFrames) do if f.name == "DivineDailie
 check("settings frame built", settingsFrame ~= nil, true)
 SlashCmdList.DIVINEDAILIES("reminders")
 check("reminders opens settings", settingsFrame.shown, true)
-check("one reminders section per reminder", (function() local n = 0; for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then n = n + 1 end end; return n end)(), 4)
+check("one reminders section per reminder", (function() local n = 0; for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then n = n + 1 end end; return n end)(), 6)
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end
