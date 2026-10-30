@@ -1,12 +1,11 @@
 -- Reminders.lua
--- Optional timed reminders for HYDRATE and MOVE YOUR BODY: /dailies reminders, or the
--- REMINDERS button in Settings. Off by default. A reminder that comes due waits until the
--- player is out of combat, out of a boss encounter and not watching a cinematic.
+-- Optional timed reminders for HYDRATE and MOVE YOUR BODY, set up on the REMINDERS tab of the
+-- settings window (/dailies reminders). Off by default. A reminder that comes due waits until
+-- the player is out of combat, out of a boss encounter and not watching a cinematic.
 
 local _, DD = ...
 
 local POPUP_NAME = "DivineDailiesReminder"
-local WINDOW_NAME = "DivineDailiesReminders"
 local SNOOZE_SECONDS = 10 * 60
 
 DD.REMINDER_INTERVALS = { 10, 15, 20, 30, 45, 60, 90, 120 } -- minutes
@@ -19,7 +18,6 @@ local REMINDERS = {
 DD.REMINDERS = REMINDERS
 
 local popup -- Created the first time a reminder shows.
-local window -- Created the first time the settings window opens.
 local shownReminders = {} -- The reminders in the popup now; its buttons act on these.
 local answered = false -- Whether the open popup was closed with one of its buttons.
 
@@ -161,7 +159,7 @@ function DD.checkReminders()
     if #due > 0 and canShowNow() then showPopup(due) end
 end
 
--- Settings window ---------------------------------------------------------------------------
+-- Settings tab ---------------------------------------------------------------------------
 
 local function intervalText(minutes)
     if minutes < 60 then return minutes .. " minutes" end
@@ -279,51 +277,36 @@ local function reminderSection(frame, reminder, y, syncs)
     syncs[#syncs + 1] = sync
 end
 
-local function createWindow()
+-- Fills the REMINDERS tab of the settings window (Settings.lua). Returns a function that
+-- re-reads every setting, run each time the tab is shown.
+function DD.buildReminderPage(page)
     local COLORS = DD.COLORS
-    local frame = CreateFrame("Frame", WINDOW_NAME, UIParent, "BackdropTemplate")
-    frame:Hide() -- Frames start out shown; DD.toggleReminders shows it.
-    frame:SetSize(470, 372)
-    frame:SetPoint("CENTER")
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:EnableMouse(true)
-    -- Fully opaque: it opens over the Settings window, which showed through at 98%.
-    DD.addBackdrop(frame, { COLORS.navy[1], COLORS.navy[2], COLORS.navy[3], 1 }, 16)
-
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -18)
-    title:SetText("REMINDERS")
-    title:SetTextColor(COLORS.lime[1], COLORS.lime[2], COLORS.lime[3])
-
-    local syncs = {} -- One function per reminder, re-reading its settings.
-    local y = -50
+    local syncs = {}
+    local y = -49
     for _, reminder in ipairs(REMINDERS) do
-        reminderSection(frame, reminder, y, syncs)
+        reminderSection(page, reminder, y, syncs)
         y = y - 120
     end
 
-    local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local note = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     note:SetPoint("TOP", 0, y - 4)
     note:SetWidth(430)
     note:SetText("Reminders wait until you're out of combat, boss fights and cinematics.")
     note:SetTextColor(COLORS.muted[1], COLORS.muted[2], COLORS.muted[3])
 
-    -- TEST shows the popup now without changing any timers.
-    DD.optionButton(frame, "TEST", 120, 95, -326, function() showPopup(REMINDERS, true) end)
-    DD.optionButton(frame, "DONE", 120, 255, -326, function() frame:Hide() end)
+    -- TEST shows the pop-up now without changing any timers.
+    DD.optionButton(page, "TEST REMINDER", 160, 155, y - 32, function() showPopup(REMINDERS, true) end)
 
-    frame:SetScript("OnShow", function()
+    return function()
         for _, sync in ipairs(syncs) do sync() end
-    end)
-    DD.closeWithEscape(frame, WINDOW_NAME)
-    return frame
+    end
 end
 
+-- /dailies reminders: the checklist's settings, opened on the REMINDERS tab.
 function DD.toggleReminders()
     DD.ensureDatabase()
-    window = window or createWindow()
-    window:SetShown(not window:IsShown())
+    DD.mainFrame:Show()
+    DD.showSettings("reminders")
 end
 
 -- Timers ------------------------------------------------------------------------------------

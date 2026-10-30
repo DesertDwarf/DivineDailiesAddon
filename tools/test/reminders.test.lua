@@ -191,7 +191,7 @@ check("bad nextDue -> number", type(hydrate().nextDue), "number")
 SlashCmdList.DIVINEDAILIES("reminders")
 indexButtons()
 local before = hydrate().nextDue
-click("TEST")
+click("TEST REMINDER")
 check("test shows popup", popupShown(), true)
 check("test shows both messages", popupText(), "Time to hydrate!\nTime to move your body!")
 click("DONE FOR TODAY")

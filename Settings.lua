@@ -29,6 +29,7 @@ local function optionButton(parent, text, width, x, y, action)
     label:SetAllPoints()
     label:SetText(text)
     label:SetTextColor(0, 1, 0)
+    button.label = label
     button:SetScript("OnClick", action)
     return button
 end
@@ -40,15 +41,28 @@ local function createSettingsFrame()
     local settings = DD.db.settings
     local frame = CreateFrame("Frame", SETTINGS_FRAME_NAME, mainFrame, "BackdropTemplate")
     frame:Hide() -- Frames start out shown; DD.toggleSettings shows it.
-    frame:SetSize(470, 446)
+    frame:SetSize(470, 486)
     frame:SetPoint("CENTER")
     frame:SetFrameLevel(mainFrame:GetFrameLevel() + 20)
     frame:EnableMouse(true)
-    DD.addBackdrop(frame, DD.COLORS.navy, 16)
+    -- Fully opaque, so the checklist behind it doesn't show through.
+    local navy = DD.COLORS.navy
+    DD.addBackdrop(frame, { navy[1], navy[2], navy[3], 1 }, 16)
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -18)
     title:SetText("DIVINE DAILIES SETTINGS")
     title:SetTextColor(0, 1, 0)
+
+    -- Two tabs share the window: GENERAL and REMINDERS. Each page sits below the tabs;
+    -- positions inside a page are measured from the page's top.
+    local function newPage()
+        local page = CreateFrame("Frame", nil, frame)
+        page:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -40)
+        page:SetSize(470, 400)
+        page:Hide()
+        return page
+    end
+    local general, reminders = newPage(), newPage()
     local options = {
         { "openOnLogin", "Open automatically on login / reload" },
         { "announceDaily", "Announce completed dailies in guild chat" },
@@ -61,7 +75,7 @@ local function createSettingsFrame()
         local function updateLabel()
             button.label:SetText((settings[key] and "[ON]  " or "[OFF]  ") .. label)
         end
-        button = optionButton(frame, "", 434, 18, -49 - (index - 1) * 37, function()
+        button = optionButton(general, "", 434, 18, -49 - (index - 1) * 37, function()
             settings[key] = not settings[key]
             updateLabel()
         end)
@@ -69,7 +83,7 @@ local function createSettingsFrame()
         button.label:SetPoint("LEFT", 10, 0)
         updateLabel()
     end
-    local scaleLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local scaleLabel = general:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     scaleLabel:SetPoint("TOP", 0, -209)
     local function setScale(delta)
         settings.scale = math.max(DD.MIN_SCALE, math.min(DD.MAX_SCALE, settings.scale + delta))
@@ -77,9 +91,9 @@ local function createSettingsFrame()
         scaleLabel:SetText(string.format("Window size: %d%%", math.floor(settings.scale * 100 + 0.5)))
     end
     setScale(0)
-    optionButton(frame, "-", 44, 36, -201, function() setScale(-0.1) end)
-    optionButton(frame, "+", 44, 390, -201, function() setScale(0.1) end)
-    optionButton(frame, "Reset position & size", 240, 115, -243, function()
+    optionButton(general, "-", 44, 36, -201, function() setScale(-0.1) end)
+    optionButton(general, "+", 44, 390, -201, function() setScale(0.1) end)
+    optionButton(general, "Reset position & size", 240, 115, -243, function()
         DD.db.position = nil
         settings.scale = 1
         mainFrame:ClearAllPoints()
@@ -89,8 +103,8 @@ local function createSettingsFrame()
 
     -- Reset times: 15-minute steps here; /dailies reset-time sets any exact minute.
     local function rowText(x, y, anchor)
-        local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        text:SetPoint(anchor, frame, "TOPLEFT", x, y - 14)
+        local text = general:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        text:SetPoint(anchor, general, "TOPLEFT", x, y - 14)
         return text
     end
     rowText(36, -287, "LEFT"):SetText("Daily reset")
@@ -105,30 +119,61 @@ local function createSettingsFrame()
     end
     DD.refreshSettings = syncResetLabels
     syncResetLabels()
-    optionButton(frame, "-", 28, 290, -287, function()
+    optionButton(general, "-", 28, 290, -287, function()
         DD.setReset("daily", stepMinutes(settings.dailyResetMinutes, -1))
     end)
-    optionButton(frame, "+", 28, 410, -287, function()
+    optionButton(general, "+", 28, 410, -287, function()
         DD.setReset("daily", stepMinutes(settings.dailyResetMinutes, 1))
     end)
-    optionButton(frame, "<", 28, 132, -325, function()
+    optionButton(general, "<", 28, 132, -325, function()
         DD.setReset("weekly", settings.weeklyResetMinutes, (settings.weeklyResetDay - 2) % 7 + 1)
     end)
-    optionButton(frame, ">", 28, 252, -325, function()
+    optionButton(general, ">", 28, 252, -325, function()
         DD.setReset("weekly", settings.weeklyResetMinutes, settings.weeklyResetDay % 7 + 1)
     end)
-    optionButton(frame, "-", 28, 290, -325, function()
+    optionButton(general, "-", 28, 290, -325, function()
         DD.setReset("weekly", stepMinutes(settings.weeklyResetMinutes, -1))
     end)
-    optionButton(frame, "+", 28, 410, -325, function()
+    optionButton(general, "+", 28, 410, -325, function()
         DD.setReset("weekly", stepMinutes(settings.weeklyResetMinutes, 1))
     end)
 
-    local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local note = general:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     note:SetPoint("TOP", 0, -368)
     note:SetText("Guild posts: once per list per reset. Settings save automatically.")
-    optionButton(frame, "REMINDERS", 130, 95, -399, function() DD.toggleReminders() end)
-    optionButton(frame, "DONE", 120, 245, -399, function() frame:Hide() end)
+
+    local syncReminders = DD.buildReminderPage(reminders)
+    reminders:SetScript("OnShow", syncReminders)
+
+    local pages = { general = general, reminders = reminders }
+    local tabs = {}
+    local function selectTab(name)
+        for key, page in pairs(pages) do
+            local selected = key == name
+            page:SetShown(selected)
+            local tab = tabs[key]
+            local color = selected and DD.COLORS.rowHover or DD.COLORS.row
+            tab:SetBackdropColor(color[1], color[2], color[3], color[4])
+            if selected then
+                tab:SetBackdropBorderColor(0, 1, 0, 1)
+                tab.label:SetTextColor(0, 1, 0)
+            else
+                tab:SetBackdropBorderColor(0, 0.8, 0, 0.5)
+                tab.label:SetTextColor(DD.COLORS.muted[1], DD.COLORS.muted[2], DD.COLORS.muted[3])
+            end
+        end
+    end
+    frame.selectTab = selectTab
+    tabs.general = optionButton(frame, "GENERAL", 140, 88, -46, function() selectTab("general") end)
+    tabs.reminders = optionButton(frame, "REMINDERS", 140, 242, -46, function() selectTab("reminders") end)
+    local divider = frame:CreateTexture(nil, "ARTWORK")
+    divider:SetColorTexture(0, 0.7, 0, 0.85)
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", 16, -80)
+    divider:SetPoint("TOPRIGHT", -16, -80)
+    selectTab("general")
+
+    optionButton(frame, "DONE", 120, 175, -442, function() frame:Hide() end)
 
     DD.closeWithEscape(frame, SETTINGS_FRAME_NAME)
     -- Closing the checklist closes settings too, so it never reopens on its own with the checklist.
@@ -139,4 +184,11 @@ end
 function DD.toggleSettings()
     settingsFrame = settingsFrame or createSettingsFrame()
     settingsFrame:SetShown(not settingsFrame:IsShown())
+end
+
+-- Opens settings on a tab: "general" or "reminders".
+function DD.showSettings(tab)
+    settingsFrame = settingsFrame or createSettingsFrame()
+    settingsFrame.selectTab(tab)
+    settingsFrame:Show()
 end

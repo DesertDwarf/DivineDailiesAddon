@@ -32,7 +32,7 @@ C_Timer = { After = function(_, fn) fn() end }
 C_ChatInfo = { SendChatMessage = function() end }
 
 local DD = {}
-for _, src in ipairs({ SRC.Core, SRC.Verses, SRC.UI, SRC.Links, SRC.Settings, SRC.Verse }) do
+for _, src in ipairs({ SRC.Core, SRC.Verses, SRC.UI, SRC.Links, SRC.Settings, SRC.Verse, SRC.Reminders }) do
   assert(load(src))("DivineDailies", DD)
 end
 DD.VERSES_LINK, DD.VERSES_LINK_LABEL = "https://www.bible.com", "www.bible.com" -- exercise the YouVersion credit
@@ -42,7 +42,7 @@ local passes, failures = 0, 0
 local function check(name, got, want)
   if got == want then passes = passes + 1 else failures = failures + 1; print(("FAIL %s: got %s, want %s"):format(name, tostring(got), tostring(want))) end
 end
-local loader; for _, f in ipairs(allFrames) do if f.scripts.OnEvent then loader = f end end
+local loader; for _, f in ipairs(allFrames) do if f.scripts.OnEvent and not loader then loader = f end end -- Core.lua's, created first
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DivineDailies")
 check("main frame built", DD.mainFrame ~= nil, true)
 DD.mainFrame:Show()
@@ -75,5 +75,11 @@ links["www.bible.com"].scripts.OnEnter(links["www.bible.com"]); links["www.bible
 local credit; for _, f in ipairs(allFrames) do if f.scripts.OnEnter and rawget(f, "text") == nil then credit = f end end
 check("copyright credit hoverable", credit ~= nil, true)
 if credit then credit.scripts.OnEnter(credit); credit.scripts.OnLeave(credit) end
+-- Settings has GENERAL and REMINDERS tabs; /dailies reminders opens it on REMINDERS.
+local settingsFrame; for _, f in ipairs(allFrames) do if f.name == "DivineDailiesSettings" then settingsFrame = f end end
+check("settings frame built", settingsFrame ~= nil, true)
+SlashCmdList.DIVINEDAILIES("reminders")
+check("reminders opens settings", settingsFrame.shown, true)
+check("one reminders section per reminder", (function() local n = 0; for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then n = n + 1 end end; return n end)(), 4)
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

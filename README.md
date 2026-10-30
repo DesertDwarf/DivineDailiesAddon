@@ -14,7 +14,7 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | --- | --- |
 | `/dailies`, `/divine` or `/xpc` | Open the checklist |
 | `/dailies verse` | Open or close the verse of the day (also a button in the window) |
-| `/dailies reminders` | Hydrate and move-your-body reminders (also a button in Settings) |
+| `/dailies reminders` | Open Settings on the REMINDERS tab |
 | `/dailies settings` | Open or close settings (also a button in the window) |
 | `/dailies hide` | Close the checklist |
 | `/dailies reset daily` | Clear today's checks |
@@ -41,7 +41,7 @@ The verses are in `Verses.lua`, which `tools/build-verses.js` generates. The ver
 
 ## Reminders
 
-Optional pop-up reminders for HYDRATE and MOVE YOUR BODY, both off by default. Open them with the REMINDERS button in Settings or `/dailies reminders`. For each one you can:
+Optional pop-up reminders for HYDRATE and MOVE YOUR BODY, both off by default. Set them up on the REMINDERS tab of Settings, or go straight there with `/dailies reminders`. For each one you can:
 
 - Turn it on or off.
 - Choose how often: 10, 15, 20 or 30 minutes, 1 hour, 1 hour 30 minutes, or 2 hours.
@@ -53,7 +53,7 @@ A reminder that comes due during combat, a boss encounter or a cinematic waits, 
 - **SNOOZE 10 MIN**: remind again in 10 minutes.
 - **DONE FOR TODAY**: no more of that reminder until your daily reset.
 
-The timers count time you're logged in: logging in starts them over, but a `/reload` doesn't. TEST in the reminders window shows the pop-up without changing any timers.
+The timers count time you're logged in: logging in starts them over, but a `/reload` doesn't. TEST REMINDER on that tab shows the pop-up without changing any timers.
 
 ## Links
 
