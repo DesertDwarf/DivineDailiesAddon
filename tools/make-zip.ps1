@@ -46,6 +46,7 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
     Write-Host "Created $zip"
     if ($dirty) { Write-Host 'Note: there are uncommitted changes, so the name ends in "-modified".' }
+    Write-Output $zip # deploy.ps1 reads this.
 }
 finally {
     Remove-Item $stage -Recurse -Force

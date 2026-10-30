@@ -4,3 +4,4 @@ tools/.cache/
 tools/node_modules/
 dist/
 .git-worktrees/
+tools/deploy-targets.txt

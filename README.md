@@ -79,6 +79,7 @@ Requires Node 18 or later. The `tools` folder isn't included in releases. Run `n
 
 - `npm test` (in `tools`) checks every Lua file's syntax and runs the tests in `tools/test`, outside the game.
 - `tools/make-zip.bat` builds a test zip in `dist`.
+- `tools/deploy.bat` builds that zip and installs it into each AddOns folder listed in `tools/deploy-targets.txt` (one per line; the file stays on your computer). Add `-WhatIf` to only show what it would do. Then `/reload` in game, or restart it if files were added or removed.
 
 ### The verse list
 
