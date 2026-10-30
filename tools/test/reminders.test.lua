@@ -198,5 +198,17 @@ click("DONE FOR TODAY")
 check("test leaves timers alone", hydrate().nextDue, before)
 check("test leaves day alone", hydrate().doneDay == DD.db.dayKey, false)
 
+-- The window's checkboxes: per reminder, "Keep reminding" is built before "On".
+local boxes = {}
+for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then boxes[#boxes + 1] = f end end
+check("four checkboxes", #boxes, 4)
+local keepHydrate, onHydrate, keepMovement, onMovement = boxes[1], boxes[2], boxes[3], boxes[4]
+local wasOn, wasKeep = hydrate().enabled, movement().repeating
+onHydrate.scripts.OnClick(onHydrate)
+check("On toggles hydrate", hydrate().enabled, not wasOn)
+check("On restarts timer", hydrate().nextDue, NOW + hydrate().minutes * 60)
+keepMovement.scripts.OnClick(keepMovement)
+check("Keep reminding toggles movement", movement().repeating, not wasKeep)
+check("hydrate repeating untouched", hydrate().repeating, true)
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

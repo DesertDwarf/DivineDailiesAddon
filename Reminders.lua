@@ -102,7 +102,7 @@ local function createPopup()
     frame:Hide() -- Frames start out shown; showPopup shows it.
     frame:SetSize(440, 130)
     frame:SetPoint("TOP", UIParent, "TOP", 0, -110)
-    frame:SetFrameStrata("DIALOG")
+    frame:SetFrameStrata("FULLSCREEN_DIALOG") -- In front of every addon window.
     frame:SetToplevel(true)
     frame:EnableMouse(true)
     DD.addBackdrop(frame, COLORS.navy, 16)
@@ -181,13 +181,111 @@ local function stepInterval(minutes, direction)
     return minutes
 end
 
+-- A small checkbox in the checklist's style; the label is part of the clickable area.
+local function checkBox(parent, text, onClick)
+    local COLORS = DD.COLORS
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHeight(24)
+    local box = CreateFrame("Frame", nil, button, "BackdropTemplate")
+    box:SetSize(20, 20)
+    box:SetPoint("LEFT")
+    box:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true,
+        tileSize = 8,
+        edgeSize = 9,
+        insets = { left = 2, right = 2, top = 2, bottom = 2 },
+    })
+    box:SetBackdropColor(0.01, 0.02, 0.01, 1)
+    local mark = box:CreateTexture(nil, "OVERLAY")
+    mark:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    mark:SetSize(15, 15)
+    mark:SetPoint("CENTER")
+    local label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("LEFT", box, "RIGHT", 8, 0)
+    label:SetText(text)
+    button:SetWidth(28 + label:GetStringWidth())
+    button:SetScript("OnClick", onClick)
+    function button:SetChecked(checked)
+        mark:SetShown(checked)
+        if checked then
+            box:SetBackdropBorderColor(COLORS.lime[1], COLORS.lime[2], COLORS.lime[3], 1)
+        else
+            box:SetBackdropBorderColor(0.45, 0.55, 0.45, 0.95)
+        end
+    end
+    return button
+end
+
+-- One box per reminder: the habit's name with an On checkbox, then its two settings, which
+-- are dimmed while the reminder is off.
+local function reminderSection(frame, reminder, y, syncs)
+    local COLORS = DD.COLORS
+    local state = reminderState(reminder)
+
+    local panel = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    panel:SetSize(438, 108)
+    panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, y)
+    DD.addBackdrop(panel, COLORS.panel, 12)
+
+    local heading = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    heading:SetPoint("TOPLEFT", 14, -12)
+    heading:SetText(reminder.name)
+    heading:SetTextColor(COLORS.lime[1], COLORS.lime[2], COLORS.lime[3])
+
+    local divider = panel:CreateTexture(nil, "ARTWORK")
+    divider:SetColorTexture(0, 0.7, 0, 0.6)
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", 10, -38)
+    divider:SetPoint("TOPRIGHT", -10, -38)
+
+    -- The settings below the line sit in their own frame so they can be dimmed together.
+    local body = CreateFrame("Frame", nil, panel)
+    body:SetAllPoints()
+
+    local every = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    every:SetPoint("LEFT", body, "TOPLEFT", 14, -59)
+    every:SetText("Remind me every")
+    local intervalLabel = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    intervalLabel:SetPoint("CENTER", body, "TOPLEFT", 268, -59)
+    local function changeInterval(direction)
+        state.minutes = stepInterval(state.minutes, direction)
+        restart(state)
+        intervalLabel:SetText(intervalText(state.minutes))
+    end
+    DD.optionButton(body, "<", 28, 170, -45, function() changeInterval(-1) end)
+    DD.optionButton(body, ">", 28, 338, -45, function() changeInterval(1) end)
+
+    local keepGoing = checkBox(body, "Keep reminding after it's checked off", function(self)
+        state.repeating = not state.repeating
+        self:SetChecked(state.repeating)
+    end)
+    keepGoing:SetPoint("TOPLEFT", body, "TOPLEFT", 12, -78)
+
+    local on
+    local function sync()
+        on:SetChecked(state.enabled)
+        body:SetAlpha(state.enabled and 1 or 0.4)
+        intervalLabel:SetText(intervalText(state.minutes))
+        keepGoing:SetChecked(state.repeating)
+    end
+    on = checkBox(panel, "On", function()
+        state.enabled = not state.enabled
+        restart(state)
+        sync()
+    end)
+    on:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -9)
+    syncs[#syncs + 1] = sync
+end
+
 local function createWindow()
     local COLORS = DD.COLORS
     local frame = CreateFrame("Frame", WINDOW_NAME, UIParent, "BackdropTemplate")
     frame:Hide() -- Frames start out shown; DD.toggleReminders shows it.
-    frame:SetSize(470, 400)
+    frame:SetSize(470, 372)
     frame:SetPoint("CENTER")
-    frame:SetFrameStrata("DIALOG")
+    frame:SetFrameStrata("FULLSCREEN") -- Above the checklist and its Settings window.
     frame:SetToplevel(true)
     frame:EnableMouse(true)
     DD.addBackdrop(frame, COLORS.navy, 16)
@@ -197,54 +295,22 @@ local function createWindow()
     title:SetText("REMINDERS")
     title:SetTextColor(COLORS.lime[1], COLORS.lime[2], COLORS.lime[3])
 
-    local syncs = {} -- One function per control, each re-reading its setting.
-    local function toggleRow(y, state, field, text, onChange)
-        local button
-        local function sync()
-            button.label:SetText((state[field] and "[ON]  " or "[OFF]  ") .. text)
-        end
-        button = DD.optionButton(frame, "", 434, 18, y, function()
-            state[field] = not state[field]
-            if onChange then onChange() end
-            sync()
-        end)
-        button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        button.label:SetPoint("LEFT", 10, 0)
-        syncs[#syncs + 1] = sync
-    end
-
+    local syncs = {} -- One function per reminder, re-reading its settings.
     local y = -50
     for _, reminder in ipairs(REMINDERS) do
-        local state = reminderState(reminder)
-        toggleRow(y, state, "enabled", "Remind me: " .. reminder.name, function() restart(state) end)
-
-        local every = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        every:SetPoint("LEFT", frame, "TOPLEFT", 36, y - 37 - 14)
-        every:SetText("Every")
-        local intervalLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        intervalLabel:SetPoint("CENTER", frame, "TOPLEFT", 252, y - 37 - 14)
-        local function changeInterval(direction)
-            state.minutes = stepInterval(state.minutes, direction)
-            restart(state)
-            intervalLabel:SetText(intervalText(state.minutes))
-        end
-        DD.optionButton(frame, "<", 28, 132, y - 37, function() changeInterval(-1) end)
-        DD.optionButton(frame, ">", 28, 344, y - 37, function() changeInterval(1) end)
-        syncs[#syncs + 1] = function() intervalLabel:SetText(intervalText(state.minutes)) end
-
-        toggleRow(y - 74, state, "repeating", "Keep reminding after " .. reminder.name .. " is checked")
-        y = y - 126
+        reminderSection(frame, reminder, y, syncs)
+        y = y - 120
     end
 
     local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    note:SetPoint("TOP", 0, y - 6)
+    note:SetPoint("TOP", 0, y - 4)
     note:SetWidth(430)
     note:SetText("Reminders wait until you're out of combat, boss fights and cinematics.")
     note:SetTextColor(COLORS.muted[1], COLORS.muted[2], COLORS.muted[3])
 
     -- TEST shows the popup now without changing any timers.
-    DD.optionButton(frame, "TEST", 120, 95, -352, function() showPopup(REMINDERS, true) end)
-    DD.optionButton(frame, "DONE", 120, 255, -352, function() frame:Hide() end)
+    DD.optionButton(frame, "TEST", 120, 95, -326, function() showPopup(REMINDERS, true) end)
+    DD.optionButton(frame, "DONE", 120, 255, -326, function() frame:Hide() end)
 
     frame:SetScript("OnShow", function()
         for _, sync in ipairs(syncs) do sync() end
