@@ -184,6 +184,15 @@ tick(0)
 check("repeating movement reminds after checked", popupText(), "Time to move your body!")
 click("DONE")
 
+-- /dailies reset daily undoes DONE FOR TODAY and restarts the timers.
+hydrate().doneDay = DD.db.dayKey; movement().doneDay = DD.db.dayKey
+DD.db.daily.hydrate = true
+SlashCmdList.DIVINEDAILIES("reset daily")
+check("reset daily clears checks", DD.db.daily.hydrate, nil)
+check("reset daily undoes hydrate's DONE FOR TODAY", hydrate().doneDay, nil)
+check("reset daily undoes movement's DONE FOR TODAY", movement().doneDay, nil)
+check("reset daily restarts timer", hydrate().nextDue, NOW + hydrate().minutes * 60)
+
 -- A /reload keeps the countdown; a fresh login starts it over.
 hydrate().nextDue = NOW + 5 * 60
 login(false)

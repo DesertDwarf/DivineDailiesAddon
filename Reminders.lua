@@ -152,6 +152,15 @@ local function showPopup(reminders, preview)
     popup:Show()
 end
 
+-- /dailies reset daily: undo DONE FOR TODAY and start each reminder's timer over.
+function DD.resetRemindersToday()
+    for _, reminder in ipairs(REMINDERS) do
+        local state = reminderState(reminder)
+        state.doneDay = nil
+        restart(state)
+    end
+end
+
 -- Runs every second, and as soon as combat ends.
 function DD.checkReminders()
     if not DD.db then return end

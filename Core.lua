@@ -222,6 +222,7 @@ local function slashCommand(message)
     elseif command == "reset daily" then
         db.daily = {}
         db.dayKey = currentDayKey()
+        DD.resetRemindersToday() -- Starting the day over also undoes DONE FOR TODAY.
         DD.refreshAll()
         DD.print("Daily checklist cleared.")
     elseif command == "reset weekly" then

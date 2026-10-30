@@ -17,7 +17,7 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | `/dailies reminders` | Open Settings on the REMINDERS tab |
 | `/dailies settings` | Open or close settings (also a button in the window) |
 | `/dailies hide` | Close the checklist |
-| `/dailies reset daily` | Clear today's checks |
+| `/dailies reset daily` | Clear today's checks, and undo DONE FOR TODAY on the reminders |
 | `/dailies reset weekly` | Clear this week's checks |
 | `/dailies reset-time` | Show when the lists reset |
 | `/dailies reset-time daily 4:00 am` | Set the daily reset time |
