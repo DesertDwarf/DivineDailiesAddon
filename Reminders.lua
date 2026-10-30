@@ -18,8 +18,8 @@ local REMINDERS = {
 DD.REMINDERS = REMINDERS
 
 local popup -- Created the first time a reminder shows.
-local shownReminders = {} -- The reminders in the popup now; its buttons act on these.
-local answered = false -- Whether the open popup was closed with one of its buttons.
+local shownReminders = {} -- The reminders in the popup now, one row each, in order.
+local previewing = false -- TEST REMINDER: the popup's buttons leave every timer alone.
 
 local function isInterval(minutes)
     for _, value in ipairs(DD.REMINDER_INTERVALS) do
@@ -65,10 +65,12 @@ local function canShowNow()
     return true
 end
 
-local function popupButton(parent, text, width, x, action)
-    local button = CreateFrame("Button", nil, parent, "BackdropTemplate")
+local ROW_HEIGHT = 36
+local ROW_TOP = -44 -- Below the title.
+
+local function rowButton(row, text, width, action)
+    local button = CreateFrame("Button", nil, row, "BackdropTemplate")
     button:SetSize(width, 28)
-    button:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 16)
     DD.addBackdrop(button, DD.COLORS.row)
     local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     label:SetAllPoints()
@@ -86,32 +88,70 @@ local function checkHabit(reminder)
     DD.refreshAll()
 end
 
-local function answer(action)
-    for _, reminder in ipairs(shownReminders) do
-        local state = reminderState(reminder)
-        if action == "snooze" then
-            restart(state, SNOOZE_SECONDS)
-        else
-            restart(state)
-            if action == "today" then
-                state.doneDay = DD.db.dayKey
-                if state.checkOnDone then checkHabit(reminder) end
-            end
+-- Applies one button to one reminder: DONE starts its timer over, SNOOZE brings it back in
+-- 10 minutes, DONE FOR TODAY quiets it until the daily reset (and may check the habit off).
+local function answer(reminder, action)
+    if previewing then return end
+    local state = reminderState(reminder)
+    if action == "snooze" then
+        restart(state, SNOOZE_SECONDS)
+    else
+        restart(state)
+        if action == "today" then
+            state.doneDay = DD.db.dayKey
+            if state.checkOnDone then checkHabit(reminder) end
         end
     end
 end
 
-local function closeWith(action)
-    answered = true
-    answer(action)
-    popup:Hide()
+-- Shows one row per reminder in shownReminders, top to bottom, and sizes the popup to fit.
+local function layoutRows()
+    for _, row in pairs(popup.rows) do row:Hide() end
+    for index, reminder in ipairs(shownReminders) do
+        local row = popup.rows[reminder.key]
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", popup, "TOPLEFT", 0, ROW_TOP - (index - 1) * ROW_HEIGHT)
+        row:Show()
+    end
+    popup:SetHeight(-ROW_TOP + #shownReminders * ROW_HEIGHT + 14)
+end
+
+-- A row's button: act on that reminder only, then drop its row; the last one closes the popup.
+local function answerRow(reminder, action)
+    answer(reminder, action)
+    for index, shown in ipairs(shownReminders) do
+        if shown == reminder then table.remove(shownReminders, index) break end
+    end
+    if #shownReminders == 0 then
+        popup:Hide()
+    else
+        layoutRows()
+    end
+end
+
+local function createRow(frame, reminder)
+    local row = CreateFrame("Frame", nil, frame)
+    row:SetSize(600, ROW_HEIGHT)
+    row.message = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.message:SetPoint("LEFT", row, "LEFT", 20, 0)
+    row.message:SetWidth(200)
+    row.message:SetJustifyH("LEFT")
+    row.message:SetText(reminder.message)
+    local today = rowButton(row, "DONE FOR TODAY", 140, function() answerRow(reminder, "today") end)
+    today:SetPoint("RIGHT", row, "RIGHT", -20, 0)
+    local snooze = rowButton(row, "SNOOZE 10 MIN", 120, function() answerRow(reminder, "snooze") end)
+    snooze:SetPoint("RIGHT", today, "LEFT", -8, 0)
+    local done = rowButton(row, "DONE", 70, function() answerRow(reminder, "done") end)
+    done:SetPoint("RIGHT", snooze, "LEFT", -8, 0)
+    row:Hide()
+    return row
 end
 
 local function createPopup()
     local COLORS = DD.COLORS
     local frame = CreateFrame("Frame", POPUP_NAME, UIParent, "BackdropTemplate")
-    frame:Hide() -- Frames start out shown; showPopup shows it.
-    frame:SetSize(440, 130)
+    frame:Hide() -- Frames start out shown; addToPopup shows it.
+    frame:SetSize(600, 94)
     frame:SetPoint("TOP", UIParent, "TOP", 0, -110)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
@@ -123,32 +163,40 @@ local function createPopup()
     title:SetText("DIVINE DAILIES REMINDER")
     title:SetTextColor(COLORS.lime[1], COLORS.lime[2], COLORS.lime[3])
 
-    frame.message = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-    frame.message:SetPoint("TOP", title, "BOTTOM", 0, -10)
-    frame.message:SetWidth(400)
-    frame.message:SetJustifyH("CENTER")
+    frame.rows = {}
+    for _, reminder in ipairs(REMINDERS) do frame.rows[reminder.key] = createRow(frame, reminder) end
 
-    popupButton(frame, "DONE", 100, 20, function() closeWith("done") end)
-    popupButton(frame, "SNOOZE 10 MIN", 130, 130, function() closeWith("snooze") end)
-    popupButton(frame, "DONE FOR TODAY", 150, 270, function() closeWith("today") end)
-
-    -- Closing it any other way (Escape) counts as DONE: the timer starts over.
+    -- Closing it any other way (Escape) counts as DONE for every row still showing.
     -- SetScript comes before closeWithEscape, because SetScript would remove its hooks.
     frame:SetScript("OnHide", function()
-        if not answered then answer("done") end
+        for _, reminder in ipairs(shownReminders) do answer(reminder, "done") end
+        shownReminders = {}
+        previewing = false
     end)
     DD.closeWithEscape(frame, POPUP_NAME)
     return frame
 end
 
--- A preview shows the messages but leaves every timer alone, whichever button closes it.
-local function showPopup(reminders, preview)
+local function isShown(reminder)
+    for _, shown in ipairs(shownReminders) do
+        if shown == reminder then return true end
+    end
+    return false
+end
+
+-- Adds rows for these reminders, opening the popup if it's closed. A preview (TEST REMINDER)
+-- shows the rows but leaves every timer alone, whichever button is used.
+local function addToPopup(reminders, preview)
     popup = popup or createPopup()
-    shownReminders = preview and {} or reminders
-    answered = false
-    local lines = {}
-    for _, reminder in ipairs(reminders) do lines[#lines + 1] = reminder.message end
-    popup.message:SetText(table.concat(lines, "\n"))
+    if preview and popup:IsShown() then return end -- Never mix a preview into real reminders.
+    if not popup:IsShown() then
+        shownReminders = {}
+        previewing = preview or false
+    end
+    for _, reminder in ipairs(reminders) do
+        if not isShown(reminder) then shownReminders[#shownReminders + 1] = reminder end
+    end
+    layoutRows()
     popup:Show()
 end
 
@@ -165,12 +213,12 @@ end
 function DD.checkReminders()
     if not DD.db then return end
     DD.ensureDatabase()
-    if popup and popup:IsShown() then return end
+    if previewing and popup:IsShown() then return end
     local now = time()
     local due = {}
     for _, reminder in ipairs(REMINDERS) do
         local state = reminderState(reminder)
-        if state.enabled and state.nextDue <= now then
+        if state.enabled and state.nextDue <= now and not isShown(reminder) then
             if isQuietToday(reminder, state) then
                 restart(state) -- Look again after a full interval, e.g. once a new day starts.
             else
@@ -178,7 +226,7 @@ function DD.checkReminders()
             end
         end
     end
-    if #due > 0 and canShowNow() then showPopup(due) end
+    if #due > 0 and canShowNow() then addToPopup(due) end
 end
 
 -- Settings tab ---------------------------------------------------------------------------
@@ -324,7 +372,7 @@ function DD.buildReminderPage(page)
     note:SetTextColor(COLORS.muted[1], COLORS.muted[2], COLORS.muted[3])
 
     -- TEST shows the pop-up now without changing any timers.
-    DD.optionButton(page, "TEST REMINDER", 160, 155, y - 32, function() showPopup(REMINDERS, true) end)
+    DD.optionButton(page, "TEST REMINDER", 160, 155, y - 32, function() addToPopup(REMINDERS, true) end)
 
     return function()
         for _, sync in ipairs(syncs) do sync() end

@@ -34,7 +34,7 @@ InCombatLockdown = function() return inCombat end
 UnitAffectingCombat = function() return inCombat end
 IsEncounterInProgress = function() return inEncounter end
 CinematicFrame = mock(); CinematicFrame.shown = false
-CreateFrame = function(_, name) return mock(name) end
+CreateFrame = function(_, name, parent) local m = mock(name); m.parent = parent; return m end
 UIParent, GameTooltip = mock(), mock()
 UISpecialFrames = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function() end }
@@ -68,13 +68,30 @@ check("ticker started", ticker ~= nil, true)
 
 local function popup() for _, f in ipairs(allFrames) do if f.name == "DivineDailiesReminder" then return f end end end
 local function popupShown() local p = popup(); return p ~= nil and p.shown end
-local function popupText() return popup().message.text end
--- Popup buttons: find by their label text among frames created after the popup.
-local function click(label)
+-- The popup's visible rows, as their messages in alphabetical order, one per line.
+local function popupText()
+  local lines = {}
   for _, f in ipairs(allFrames) do
-    if f.scripts.OnClick and rawget(f, "labelText") == label then f.scripts.OnClick(f); return true end
+    if rawget(f, "message") and f.shown then lines[#lines + 1] = f.message.text end
   end
-  error("no button " .. label)
+  table.sort(lines)
+  return table.concat(lines, "\n")
+end
+local ROW_LABELS = { ["DONE"] = true, ["SNOOZE 10 MIN"] = true, ["DONE FOR TODAY"] = true }
+-- Clicks a button by its label. Popup buttons must be on a visible row; "which" picks the row
+-- whose message contains it (otherwise the first visible row).
+local function click(label, which)
+  for _, f in ipairs(allFrames) do
+    if f.scripts.OnClick and rawget(f, "labelText") == label then
+      local row = rawget(f, "parent")
+      local isRow = row and rawget(row, "message")
+      if not ROW_LABELS[label] or (isRow and row.shown and (not which or row.message.text:find(which, 1, true))) then
+        f.scripts.OnClick(f)
+        return true
+      end
+    end
+  end
+  error("no button " .. label .. (which and (" for " .. which) or ""))
 end
 -- Record each button's label: the label FontString is the next mock created after the button.
 local function indexButtons()
@@ -148,9 +165,26 @@ movement().enabled = true; movement().nextDue = NOW + 30 * 60
 tick(30)
 check("combined popup", popupText(), "Time to hydrate!\nTime to move your body!")
 
--- DONE FOR TODAY silences both until the next daily reset.
+-- Each row has its own buttons: DONE on HYDRATE leaves MOVE YOUR BODY waiting.
+click("DONE", "hydrate")
+check("hydrate row answered", hydrate().nextDue, NOW + 30 * 60)
+check("popup stays open for the other row", popupShown(), true)
+check("only movement left", popupText(), "Time to move your body!")
+click("SNOOZE 10 MIN", "move")
+check("last row closes popup", popupShown(), false)
+check("movement snoozed", movement().nextDue, NOW + 10 * 60)
+-- A reminder that comes due while the popup is open joins it as a new row.
+tick(10)
+check("movement back after snooze", popupText(), "Time to move your body!")
+hydrate().nextDue = NOW
+tick(0)
+check("hydrate joins as a row", popupText(), "Time to hydrate!\nTime to move your body!")
+
+-- DONE FOR TODAY on each row silences both until the next daily reset.
 DD.db.daily.hydrate, DD.db.daily.movement = nil, nil
-click("DONE FOR TODAY")
+click("DONE FOR TODAY", "hydrate")
+check("movement row still waiting", popupText(), "Time to move your body!")
+click("DONE FOR TODAY", "move")
 check("done for today marks the day", hydrate().doneDay, DD.db.dayKey)
 check("done for today checks off HYDRATE", DD.db.daily.hydrate, true)
 check("done for today checks off MOVE YOUR BODY", DD.db.daily.movement, true)
@@ -160,7 +194,8 @@ check("quiet for the rest of the day", popupShown(), false)
 NOW = os.time({ year = 2026, month = 10, day = 30, hour = 9, min = 0, sec = 0 }); ticker()
 tick(60)
 check("back the next day", popupShown(), true)
-click("DONE")
+popup():Hide() -- Escape: DONE for both rows.
+check("escape answers every row", movement().nextDue, NOW + movement().minutes * 60)
 
 -- With "also checks it off" turned off, DONE FOR TODAY only silences the reminder.
 hydrate().checkOnDone = false
