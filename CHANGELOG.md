@@ -4,7 +4,7 @@
 
 First release under the name Divine Dailies (formerly XP Church Checklist).
 
-- Works on retail (12.1) and World of Warcraft: Forever (1.60.1).
+- Works on retail (12.1) and World of Warcraft: Forever (1.60.1), and loads on Classic Era (1.15.9).
 - New commands: `/dailies` and `/divine`. `/xpc` still works.
 - Escape now closes the settings window first, then the checklist.
 - `/dailies help` lists every command, including `/xpc`.
