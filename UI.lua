@@ -312,6 +312,16 @@ function DD.createMainFrame()
     label:SetTextColor(0, 1, 0)
     options:SetScript("OnClick", function() DD.toggleSettings() end)
 
+    local verse = CreateFrame("Button", nil, mainFrame, "BackdropTemplate")
+    verse:SetSize(170, 28)
+    verse:SetPoint("RIGHT", options, "LEFT", -12, 0)
+    addBackdrop(verse, COLORS.row)
+    local verseLabel = verse:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    verseLabel:SetAllPoints()
+    verseLabel:SetText("VERSE OF THE DAY")
+    verseLabel:SetTextColor(0, 1, 0)
+    verse:SetScript("OnClick", function() DD.toggleVerse() end)
+
     local churchLink = DD.linkButton(mainFrame, "xpchurch.com", "XP CHURCH WEBSITE", DD.CHURCH_URL)
     churchLink:SetPoint("BOTTOMLEFT", mainFrame, "BOTTOMLEFT", 20, 45)
 

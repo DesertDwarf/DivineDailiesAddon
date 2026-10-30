@@ -3,7 +3,9 @@
   "private": true,
   "description": "Build and test tools for the Divine Dailies addon. Not packaged with the addon.",
   "scripts": {
-    "test": "node test/run.js"
+    "test": "node test/run.js",
+    "verses:sample": "node build-verses.js --sample",
+    "verses:youversion": "node build-verses.js --youversion"
   },
   "devDependencies": {
     "luaparse": "0.3.1",

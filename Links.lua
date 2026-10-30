@@ -16,7 +16,7 @@ local function createLinkFrame()
     frame:Hide() -- Frames start out shown; DD.showLink shows it.
     frame:SetSize(400, 130)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
-    frame:SetFrameStrata("FULLSCREEN_DIALOG") -- Above the addon's other windows.
+    frame:SetFrameStrata("FULLSCREEN_DIALOG") -- Above the checklist and verse windows.
     frame:EnableMouse(true)
     DD.addBackdrop(frame, COLORS.navy, 16)
 
