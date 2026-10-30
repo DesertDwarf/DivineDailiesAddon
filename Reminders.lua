@@ -102,7 +102,7 @@ local function createPopup()
     frame:Hide() -- Frames start out shown; showPopup shows it.
     frame:SetSize(440, 130)
     frame:SetPoint("TOP", UIParent, "TOP", 0, -110)
-    frame:SetFrameStrata("FULLSCREEN_DIALOG") -- In front of every addon window.
+    frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:EnableMouse(true)
     DD.addBackdrop(frame, COLORS.navy, 16)
@@ -285,10 +285,11 @@ local function createWindow()
     frame:Hide() -- Frames start out shown; DD.toggleReminders shows it.
     frame:SetSize(470, 372)
     frame:SetPoint("CENTER")
-    frame:SetFrameStrata("FULLSCREEN") -- Above the checklist and its Settings window.
+    frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:EnableMouse(true)
-    DD.addBackdrop(frame, COLORS.navy, 16)
+    -- Fully opaque: it opens over the Settings window, which showed through at 98%.
+    DD.addBackdrop(frame, { COLORS.navy[1], COLORS.navy[2], COLORS.navy[3], 1 }, 16)
 
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOP", 0, -18)
