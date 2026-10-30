@@ -54,6 +54,8 @@ A reminder that comes due during combat, a boss encounter or a cinematic waits, 
 - **SNOOZE 10 MIN**: remind again in 10 minutes.
 - **DONE FOR TODAY**: no more of that reminder until your daily reset, and, unless you've turned it off, check that habit off.
 
+After each answer, a line in chat says what happened, for example "HYDRATE: snoozed until 9:47 PM." or "HYDRATE: closed, next reminder at 9:52 PM."
+
 The timers count time you're logged in: logging in starts them over, but a `/reload` doesn't. TEST REMINDER on that tab shows the pop-up without changing any timers.
 
 ## Links

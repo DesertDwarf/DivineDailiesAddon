@@ -37,7 +37,9 @@ CinematicFrame = mock(); CinematicFrame.shown = false
 CreateFrame = function(_, name, parent) local m = mock(name); m.parent = parent; return m end
 UIParent, GameTooltip = mock(), mock()
 UISpecialFrames = {}
-DEFAULT_CHAT_FRAME = { AddMessage = function() end }
+local chat = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) chat[#chat + 1] = message end }
+local function lastChat() return (chat[#chat] or ""):gsub("^.-:|r ", "") end
 SlashCmdList = {}
 IsInGuild = function() return false end
 local ticker
@@ -129,6 +131,7 @@ check("no second popup while one is open", popupText(), "Time to hydrate!")
 click("DONE")
 check("DONE closes", popupShown(), false)
 check("DONE restarts timer", hydrate().nextDue, NOW + 30 * 60)
+check("DONE says when the next one is", lastChat(), "HYDRATE: next reminder at 5:30 PM.")
 
 -- Combat holds the reminder; leaving combat shows it at once.
 inCombat = true
@@ -143,6 +146,7 @@ check("shown when combat ends", popupShown(), true)
 -- SNOOZE: back in 10 minutes.
 click("SNOOZE 10 MIN")
 check("snooze timer", hydrate().nextDue, NOW + 10 * 60)
+check("SNOOZE says until when", lastChat(), "HYDRATE: snoozed until 5:45 PM.")
 tick(9); check("snoozed 9 min", popupShown(), false)
 tick(1); check("snooze over", popupShown(), true)
 click("DONE")
@@ -159,6 +163,7 @@ tick(1); check("shown after cinematic", popupShown(), true)
 -- Escape (closing without a button) counts as DONE.
 popup():Hide()
 check("escape restarts timer", hydrate().nextDue, NOW + 30 * 60)
+check("Escape says it was closed", lastChat():match("^HYDRATE: closed, next reminder at ") ~= nil, true)
 
 -- Both due at once: one popup with both messages.
 movement().enabled = true; movement().nextDue = NOW + 30 * 60
@@ -184,6 +189,7 @@ check("hydrate joins as a row", popupText(), "Time to hydrate!\nTime to move you
 DD.db.daily.hydrate, DD.db.daily.movement = nil, nil
 click("DONE FOR TODAY", "hydrate")
 check("movement row still waiting", popupText(), "Time to move your body!")
+check("DONE FOR TODAY says checked off", lastChat(), "HYDRATE: done for today, and checked off.")
 click("DONE FOR TODAY", "move")
 check("done for today marks the day", hydrate().doneDay, DD.db.dayKey)
 check("done for today checks off HYDRATE", DD.db.daily.hydrate, true)
@@ -204,6 +210,7 @@ hydrate().nextDue = NOW
 tick(0)
 click("DONE FOR TODAY")
 check("silences without checking off", DD.db.daily.hydrate, nil)
+check("DONE FOR TODAY without check-off says so", lastChat(), "HYDRATE: done for today. Reminders resume after your daily reset.")
 hydrate().checkOnDone = true; hydrate().doneDay = nil
 
 -- MOVE YOUR BODY stops once its box is checked (not repeating); HYDRATE keeps going.
@@ -253,6 +260,8 @@ check("test shows popup", popupShown(), true)
 check("test shows both messages", popupText(), "Time to hydrate!\nTime to move your body!")
 click("DONE FOR TODAY")
 check("test leaves timers alone", hydrate().nextDue, before)
+popup():Hide()
+check("test says nothing changed", lastChat(), "Test reminder closed. No timers were changed.")
 check("test leaves day alone", hydrate().doneDay == DD.db.dayKey, false)
 
 -- The tab's checkboxes, per reminder in build order: "Keep reminding", "DONE FOR TODAY also

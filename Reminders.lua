@@ -88,19 +88,37 @@ local function checkHabit(reminder)
     DD.refreshAll()
 end
 
--- Applies one button to one reminder: DONE starts its timer over, SNOOZE brings it back in
--- 10 minutes, DONE FOR TODAY quiets it until the daily reset (and may check the habit off).
+-- "9:52 PM" for a time() value.
+local function clockText(when)
+    local parts = date("*t", when)
+    return DD.formatTime(parts.hour * 60 + parts.min)
+end
+
+-- Applies one answer to one reminder and says in chat what happened, since the pop-up row
+-- disappears. DONE starts its timer over, SNOOZE brings it back in 10 minutes, DONE FOR TODAY
+-- quiets it until the daily reset (and may check the habit off). "escape" acts like DONE.
 local function answer(reminder, action)
     if previewing then return end
     local state = reminderState(reminder)
+    local name = reminder.name .. ": "
     if action == "snooze" then
         restart(state, SNOOZE_SECONDS)
-    else
-        restart(state)
-        if action == "today" then
-            state.doneDay = DD.db.dayKey
-            if state.checkOnDone then checkHabit(reminder) end
+        DD.print(name .. "snoozed until " .. clockText(state.nextDue) .. ".")
+        return
+    end
+    restart(state)
+    if action == "today" then
+        state.doneDay = DD.db.dayKey
+        if state.checkOnDone then
+            checkHabit(reminder)
+            DD.print(name .. "done for today, and checked off.")
+        else
+            DD.print(name .. "done for today. Reminders resume after your daily reset.")
         end
+    elseif action == "escape" then
+        DD.print(name .. "closed, next reminder at " .. clockText(state.nextDue) .. ".")
+    else
+        DD.print(name .. "next reminder at " .. clockText(state.nextDue) .. ".")
     end
 end
 
@@ -169,7 +187,8 @@ local function createPopup()
     -- Closing it any other way (Escape) counts as DONE for every row still showing.
     -- SetScript comes before closeWithEscape, because SetScript would remove its hooks.
     frame:SetScript("OnHide", function()
-        for _, reminder in ipairs(shownReminders) do answer(reminder, "done") end
+        if previewing then DD.print("Test reminder closed. No timers were changed.") end
+        for _, reminder in ipairs(shownReminders) do answer(reminder, "escape") end
         shownReminders = {}
         previewing = false
     end)
