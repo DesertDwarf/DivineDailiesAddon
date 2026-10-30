@@ -214,6 +214,8 @@ local function slashCommand(message)
         DD.mainFrame:Show()
     elseif command == "verse" then
         DD.toggleVerse()
+    elseif command == "reminders" then
+        DD.toggleReminders()
     elseif command == "settings" or command == "options" then
         DD.mainFrame:Show()
         DD.toggleSettings()
@@ -256,6 +258,7 @@ local function slashCommand(message)
         DD.print("/dailies, /divine or /xpc - show the checklist")
         DD.print("/dailies verse - open or close the verse of the day")
         DD.print("/dailies settings - open or close settings")
+        DD.print("/dailies reminders - hydrate and move-your-body reminders")
         DD.print("/dailies hide - close the checklist")
         DD.print("/dailies reset daily | reset weekly - clear that checklist")
         DD.print("/dailies reset-time - show when the lists reset")

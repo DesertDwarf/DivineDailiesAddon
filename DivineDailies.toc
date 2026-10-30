@@ -12,3 +12,4 @@ UI.lua
 Links.lua
 Settings.lua
 Verse.lua
+Reminders.lua

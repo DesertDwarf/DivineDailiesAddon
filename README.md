@@ -14,6 +14,7 @@ A daily and weekly habit checklist from XP Church, for World of Warcraft retail 
 | --- | --- |
 | `/dailies`, `/divine` or `/xpc` | Open the checklist |
 | `/dailies verse` | Open or close the verse of the day (also a button in the window) |
+| `/dailies reminders` | Hydrate and move-your-body reminders (also a button in Settings) |
 | `/dailies settings` | Open or close settings (also a button in the window) |
 | `/dailies hide` | Close the checklist |
 | `/dailies reset daily` | Clear today's checks |
@@ -37,6 +38,22 @@ Escape closes the most recently opened window first, one window per press.
 The VERSE OF THE DAY button opens a separate window with today's verse in the King James Version. Long passages scroll. Use PREVIOUS and NEXT to read earlier verses, back to January 1, but never past today, and TODAY to jump back. The new day's verse appears at your daily reset time.
 
 The verses are in `Verses.lua`, which `tools/build-verses.js` generates. The verses follow YouVersion's Verse of the Day calendar, used with YouVersion's permission, in the King James Version. The credit line links to www.bible.com, as YouVersion asked.
+
+## Reminders
+
+Optional pop-up reminders for HYDRATE and MOVE YOUR BODY, both off by default. Open them with the REMINDERS button in Settings or `/dailies reminders`. For each one you can:
+
+- Turn it on or off.
+- Choose how often: 10, 15, 20 or 30 minutes, 1 hour, 1 hour 30 minutes, or 2 hours.
+- Choose whether it keeps reminding after you've checked that habit off for the day. By default HYDRATE does and MOVE YOUR BODY doesn't.
+
+A reminder that comes due during combat, a boss encounter or a cinematic waits, and shows as soon as that's over. If both come due together, they share one pop-up. Its buttons:
+
+- **DONE**: start the timer over. Closing the pop-up with Escape does the same.
+- **SNOOZE 10 MIN**: remind again in 10 minutes.
+- **DONE FOR TODAY**: no more of that reminder until your daily reset.
+
+The timers count time you're logged in: logging in starts them over, but a `/reload` doesn't. TEST in the reminders window shows the pop-up without changing any timers.
 
 ## Links
 

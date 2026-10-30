@@ -33,6 +33,8 @@ local function optionButton(parent, text, width, x, y, action)
     return button
 end
 
+DD.optionButton = optionButton -- Reminders.lua builds its window with the same buttons.
+
 local function createSettingsFrame()
     local mainFrame = DD.mainFrame
     local settings = DD.db.settings
@@ -125,7 +127,8 @@ local function createSettingsFrame()
     local note = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     note:SetPoint("TOP", 0, -368)
     note:SetText("Guild posts: once per list per reset. Settings save automatically.")
-    optionButton(frame, "DONE", 120, 175, -399, function() frame:Hide() end)
+    optionButton(frame, "REMINDERS", 130, 95, -399, function() DD.toggleReminders() end)
+    optionButton(frame, "DONE", 120, 245, -399, function() frame:Hide() end)
 
     DD.closeWithEscape(frame, SETTINGS_FRAME_NAME)
     -- Closing the checklist closes settings too, so it never reopens on its own with the checklist.
