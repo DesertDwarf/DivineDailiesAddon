@@ -94,13 +94,22 @@ local function clockText(when)
     return DD.formatTime(parts.hour * 60 + parts.min)
 end
 
+-- What Escape on the pop-up does, chosen on the REMINDERS tab: DONE unless set otherwise.
+local ESCAPE_ACTIONS = { "done", "snooze", "today" }
+local ESCAPE_LABELS = { done = "DONE", snooze = "SNOOZE 10 MIN", today = "DONE FOR TODAY" }
+local function escapeAction()
+    local action = DD.db.settings.reminderEscape
+    return ESCAPE_LABELS[action] and action or "done"
+end
+
 -- Applies one answer to one reminder and says in chat what happened, since the pop-up row
 -- disappears. DONE starts its timer over, SNOOZE brings it back in 10 minutes, DONE FOR TODAY
--- quiets it until the daily reset (and may check the habit off). "escape" acts like DONE.
-local function answer(reminder, action)
+-- quiets it until the daily reset (and may check the habit off). Messages for answers made
+-- by pressing Escape start with "closed, ".
+local function answer(reminder, action, viaEscape)
     if previewing then return end
     local state = reminderState(reminder)
-    local name = reminder.name .. ": "
+    local name = reminder.name .. ": " .. (viaEscape and "closed, " or "")
     if action == "snooze" then
         restart(state, SNOOZE_SECONDS)
         DD.print(name .. "snoozed until " .. clockText(state.nextDue) .. ".")
@@ -115,8 +124,6 @@ local function answer(reminder, action)
         else
             DD.print(name .. "done for today. Reminders resume after your daily reset.")
         end
-    elseif action == "escape" then
-        DD.print(name .. "closed, next reminder at " .. clockText(state.nextDue) .. ".")
     else
         DD.print(name .. "next reminder at " .. clockText(state.nextDue) .. ".")
     end
@@ -188,7 +195,8 @@ local function createPopup()
     -- SetScript comes before closeWithEscape, because SetScript would remove its hooks.
     frame:SetScript("OnHide", function()
         if previewing then DD.print("Test reminder closed. No timers were changed.") end
-        for _, reminder in ipairs(shownReminders) do answer(reminder, "escape") end
+        local action = escapeAction()
+        for _, reminder in ipairs(shownReminders) do answer(reminder, action, true) end
         shownReminders = {}
         previewing = false
     end)
@@ -383,6 +391,26 @@ function DD.buildReminderPage(page)
         reminderSection(page, reminder, y, syncs)
         y = y - 148
     end
+
+    -- What Escape does on the pop-up, for every row still showing.
+    local escapeLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    escapeLabel:SetPoint("LEFT", page, "TOPLEFT", 30, y - 14)
+    escapeLabel:SetText("When Escape closes the pop-up")
+    local escapeValue = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    escapeValue:SetPoint("CENTER", page, "TOPLEFT", 320, y - 14)
+    local function stepEscape(direction)
+        local index = 1
+        for i, action in ipairs(ESCAPE_ACTIONS) do
+            if action == escapeAction() then index = i end
+        end
+        index = (index - 1 + direction) % #ESCAPE_ACTIONS + 1
+        DD.db.settings.reminderEscape = ESCAPE_ACTIONS[index]
+        escapeValue:SetText(ESCAPE_LABELS[ESCAPE_ACTIONS[index]])
+    end
+    DD.optionButton(page, "<", 28, 220, y, function() stepEscape(-1) end)
+    DD.optionButton(page, ">", 28, 392, y, function() stepEscape(1) end)
+    syncs[#syncs + 1] = function() escapeValue:SetText(ESCAPE_LABELS[escapeAction()]) end
+    y = y - 36
 
     local note = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     note:SetPoint("TOP", 0, y - 4)

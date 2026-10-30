@@ -41,7 +41,7 @@ local function createSettingsFrame()
     local settings = DD.db.settings
     local frame = CreateFrame("Frame", SETTINGS_FRAME_NAME, mainFrame, "BackdropTemplate")
     frame:Hide() -- Frames start out shown; DD.toggleSettings shows it.
-    frame:SetSize(470, 506)
+    frame:SetSize(470, 542)
     frame:SetPoint("CENTER")
     frame:SetFrameLevel(mainFrame:GetFrameLevel() + 20)
     frame:EnableMouse(true)
@@ -58,7 +58,7 @@ local function createSettingsFrame()
     local function newPage()
         local page = CreateFrame("Frame", nil, frame)
         page:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -40)
-        page:SetSize(470, 420)
+        page:SetSize(470, 456)
         page:Hide()
         return page
     end
@@ -173,7 +173,7 @@ local function createSettingsFrame()
     divider:SetPoint("TOPRIGHT", -16, -80)
     selectTab("general")
 
-    optionButton(frame, "DONE", 120, 175, -462, function() frame:Hide() end)
+    optionButton(frame, "DONE", 120, 175, -498, function() frame:Hide() end)
 
     DD.closeWithEscape(frame, SETTINGS_FRAME_NAME)
     -- Closing the checklist closes settings too, so it never reopens on its own with the checklist.

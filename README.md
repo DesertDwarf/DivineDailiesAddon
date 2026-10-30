@@ -50,9 +50,11 @@ Optional pop-up reminders for HYDRATE and MOVE YOUR BODY, both off by default. S
 
 A reminder that comes due during combat, a boss encounter or a cinematic waits, and shows as soon as that's over. Each due reminder gets its own row in the pop-up, with its own buttons, so you can answer HYDRATE and MOVE YOUR BODY differently. A reminder that comes due while the pop-up is open is added as a new row. Each row's buttons:
 
-- **DONE**: start the timer over. Closing the pop-up with Escape does this for every row still showing.
+- **DONE**: start the timer over.
 - **SNOOZE 10 MIN**: remind again in 10 minutes.
 - **DONE FOR TODAY**: no more of that reminder until your daily reset, and, unless you've turned it off, check that habit off.
+
+Pressing Escape answers every row still showing. What it does is a setting on the REMINDERS tab, "When Escape closes the pop-up": DONE (the default), SNOOZE 10 MIN or DONE FOR TODAY.
 
 After each answer, a line in chat says what happened, for example "HYDRATE: snoozed until 9:47 PM." or "HYDRATE: closed, next reminder at 9:52 PM."
 

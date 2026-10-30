@@ -35,6 +35,7 @@ DD.WEEKDAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
 -- dailies at midnight, weeklies Saturday at 23:59.
 local DEFAULTS = {
     openOnLogin = true, announceDaily = true, announceWeekly = true, locked = false, scale = 1,
+    reminderEscape = "done", -- What Escape on the reminder pop-up does: "done", "snooze" or "today".
     dailyResetMinutes = 0, weeklyResetDay = 7, weeklyResetMinutes = 23 * 60 + 59,
 }
 

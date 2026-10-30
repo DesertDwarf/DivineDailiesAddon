@@ -164,6 +164,27 @@ tick(1); check("shown after cinematic", popupShown(), true)
 popup():Hide()
 check("escape restarts timer", hydrate().nextDue, NOW + 30 * 60)
 check("Escape says it was closed", lastChat():match("^HYDRATE: closed, next reminder at ") ~= nil, true)
+check("Escape defaults to DONE", DD.db.settings.reminderEscape, "done")
+
+-- Escape can be set to SNOOZE or DONE FOR TODAY instead.
+DD.db.settings.reminderEscape = "snooze"
+hydrate().nextDue = NOW; tick(0)
+popup():Hide()
+check("Escape as SNOOZE", hydrate().nextDue, NOW + 10 * 60)
+check("Escape as SNOOZE says so", lastChat():match("^HYDRATE: closed, snoozed until ") ~= nil, true)
+DD.db.settings.reminderEscape = "today"
+DD.db.daily.hydrate = nil
+hydrate().nextDue = NOW; tick(0)
+popup():Hide()
+check("Escape as DONE FOR TODAY", hydrate().doneDay, DD.db.dayKey)
+check("Escape as DONE FOR TODAY checks off", DD.db.daily.hydrate, true)
+check("Escape as DONE FOR TODAY says so", lastChat(), "HYDRATE: closed, done for today, and checked off.")
+DD.db.settings.reminderEscape = "bogus"
+hydrate().doneDay = nil; DD.db.daily.hydrate = nil
+hydrate().nextDue = NOW; tick(0)
+popup():Hide()
+check("unknown Escape setting acts as DONE", hydrate().nextDue, NOW + 30 * 60)
+DD.db.settings.reminderEscape = "done"
 
 -- Both due at once: one popup with both messages.
 movement().enabled = true; movement().nextDue = NOW + 30 * 60
