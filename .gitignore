@@ -3,3 +3,4 @@ library.md
 tools/.cache/
 tools/node_modules/
 dist/
+.git-worktrees/
