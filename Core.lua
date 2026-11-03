@@ -181,6 +181,15 @@ function DD.countChecked(items, values)
     return checked
 end
 
+-- Checks or unchecks a habit the way clicking it in the checklist does: checking the last one
+-- in a list can send its guild post, and every open window refreshes.
+function DD.setHabit(groupKey, id, checked)
+    DD.ensureDatabase()
+    DD.db[groupKey][id] = checked
+    if checked then DD.announceCompletion(groupKey) end
+    DD.refreshAll()
+end
+
 -- Only a user click completing a whole list can send chat. No login catch-up.
 -- Period markers are account-wide, matching the shared checklist.
 function DD.announceCompletion(groupKey)

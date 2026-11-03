@@ -83,9 +83,7 @@ end
 -- Checks the habit off just as clicking it in the checklist would, guild post included.
 local function checkHabit(reminder)
     if DD.db.daily[reminder.key] then return end
-    DD.db.daily[reminder.key] = true
-    DD.announceCompletion("daily")
-    DD.refreshAll()
+    DD.setHabit("daily", reminder.key, true)
 end
 
 -- "9:52 PM" for a time() value.
@@ -312,6 +310,8 @@ local function checkBox(parent, text, onClick)
     end
     return button
 end
+
+DD.checkBox = checkBox -- Verse.lua uses it for SCRIPTURE.
 
 -- One box per reminder: the habit's name with an On checkbox, then its two settings, which
 -- are dimmed while the reminder is off.

@@ -112,6 +112,7 @@ end
 
 function DD.refreshAll()
     DD.ensureDatabase()
+    if DD.refreshVerseCheck then DD.refreshVerseCheck() end
     if not mainFrame then return end
     refreshPanel(dailyPanel, DD.DAILY_ITEMS, DD.db.daily)
     refreshPanel(weeklyPanel, DD.WEEKLY_ITEMS, DD.db.weekly)
@@ -175,10 +176,7 @@ local function makeTaskRow(panel, item, index, groupKey)
     end)
     row:SetScript("OnClick", function()
         DD.ensureDatabase()
-        local values = groupKey == "daily" and DD.db.daily or DD.db.weekly
-        values[item.id] = not values[item.id]
-        if values[item.id] then DD.announceCompletion(groupKey) end
-        DD.refreshAll()
+        DD.setHabit(groupKey, item.id, not DD.db[groupKey][item.id])
     end)
 
     return row

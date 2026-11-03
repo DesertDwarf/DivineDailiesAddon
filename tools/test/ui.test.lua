@@ -80,6 +80,20 @@ local settingsFrame; for _, f in ipairs(allFrames) do if f.name == "DivineDailie
 check("settings frame built", settingsFrame ~= nil, true)
 SlashCmdList.DIVINEDAILIES("reminders")
 check("reminders opens settings", settingsFrame.shown, true)
-check("one reminders section per reminder", (function() local n = 0; for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then n = n + 1 end end; return n end)(), 6)
+check("checkboxes: 3 per reminder + SCRIPTURE in the verse window", (function() local n = 0; for _, f in ipairs(allFrames) do if rawget(f, "SetChecked") then n = n + 1 end end; return n end)(), 7)
+
+-- The verse window's "Mark SCRIPTURE done for today" checks the habit like the checklist does.
+local verseFrame; for _, f in ipairs(allFrames) do if f.name == "DivineDailiesVerse" then verseFrame = f end end
+local scriptureCheck = verseFrame.scriptureCheck
+DD.db.daily.scripture = nil
+scriptureCheck.scripts.OnClick(scriptureCheck)
+check("verse checkbox checks SCRIPTURE", DD.db.daily.scripture, true)
+scriptureCheck.scripts.OnClick(scriptureCheck)
+check("verse checkbox unchecks SCRIPTURE", DD.db.daily.scripture, false)
+check("checkbox shown on today's verse", scriptureCheck.shown, true)
+verseFrame.previous.scripts.OnClick(verseFrame.previous)
+check("checkbox hidden on earlier days", scriptureCheck.shown, false)
+verseFrame.today.scripts.OnClick(verseFrame.today)
+check("checkbox back on today", scriptureCheck.shown, true)
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

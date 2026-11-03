@@ -61,6 +61,14 @@ local function refreshVerse()
     setButtonEnabled(frame.previous, shown.canGoBack)
     setButtonEnabled(frame.today, daysBack > 0)
     setButtonEnabled(frame.next, shown.canGoForward)
+    -- Only today's verse can check SCRIPTURE off.
+    frame.scriptureCheck:SetShown(daysBack == 0)
+    frame.scriptureCheck:SetChecked(DD.db.daily.scripture == true)
+end
+
+-- Keeps the checkbox in step when SCRIPTURE is checked in the checklist (DD.refreshAll).
+function DD.refreshVerseCheck()
+    if verseFrame then verseFrame.scriptureCheck:SetChecked(DD.db.daily.scripture == true) end
 end
 
 local function step(change)
@@ -72,7 +80,7 @@ local function createVerseFrame()
     local COLORS = DD.COLORS
     local frame = CreateFrame("Frame", VERSE_FRAME_NAME, UIParent, "BackdropTemplate")
     frame:Hide() -- Frames start out shown; DD.toggleVerse shows it.
-    frame:SetSize(520, 360)
+    frame:SetSize(520, 390)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
@@ -103,7 +111,7 @@ local function createVerseFrame()
     -- Long passages scroll, so the window keeps a fixed size.
     local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 22, -94)
-    scroll:SetPoint("BOTTOMRIGHT", -40, 82)
+    scroll:SetPoint("BOTTOMRIGHT", -40, 112)
     local scrollChild = CreateFrame("Frame", nil, scroll)
     scrollChild:SetSize(TEXT_WIDTH, 1)
     scroll:SetScrollChild(scrollChild)
@@ -138,6 +146,11 @@ local function createVerseFrame()
         end)
         credit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
+
+    frame.scriptureCheck = DD.checkBox(frame, "Mark SCRIPTURE done for today", function()
+        DD.setHabit("daily", "scripture", not DD.db.daily.scripture)
+    end)
+    frame.scriptureCheck:SetPoint("BOTTOM", frame, "BOTTOM", 0, 80)
 
     frame.previous = navButton(frame, "< PREVIOUS", 130, "BOTTOMRIGHT", -78, function() step(1) end)
     frame.today = navButton(frame, "TODAY", 120, "BOTTOM", 0, function() daysBack = 0; refreshVerse() end)
