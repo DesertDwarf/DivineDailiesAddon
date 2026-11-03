@@ -191,7 +191,9 @@ local function createPopup()
 
     -- Closing it any other way (Escape) counts as DONE for every row still showing.
     -- SetScript comes before closeWithEscape, because SetScript would remove its hooks.
-    frame:SetScript("OnHide", function()
+    frame:SetScript("OnHide", function(self)
+        -- Hiding the whole game UI (Alt+Z, cutscenes) hides the pop-up without closing it.
+        if self:IsShown() then return end
         if previewing then DD.print("Test reminder closed. No timers were changed.") end
         local action = escapeAction()
         for _, reminder in ipairs(shownReminders) do answer(reminder, action, true) end

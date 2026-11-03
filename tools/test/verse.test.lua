@@ -54,8 +54,9 @@ check("data covers all days", (function() for day = 1, 366 do if not DD.VERSES[d
 local function fakeFrame()
   local f = { hooks = { OnShow = {}, OnHide = {} }, shown = false }
   function f:HookScript(event, fn) table.insert(self.hooks[event], fn) end
-  function f:Show() if not self.shown then self.shown = true; for _, fn in ipairs(self.hooks.OnShow) do fn() end end end
-  function f:Hide() if self.shown then self.shown = false; for _, fn in ipairs(self.hooks.OnHide) do fn() end end end
+  function f:IsShown() return self.shown end
+  function f:Show() if not self.shown then self.shown = true; for _, fn in ipairs(self.hooks.OnShow) do fn(self) end end end
+  function f:Hide() if self.shown then self.shown = false; for _, fn in ipairs(self.hooks.OnHide) do fn(self) end end end
   return f
 end
 local frames = { DivineDailiesFrame = fakeFrame(), DivineDailiesSettings = fakeFrame(), DivineDailiesVerse = fakeFrame() }
@@ -78,6 +79,15 @@ pressEscape(); check("most recent (main) first", main.shown == false and verse.s
 pressEscape(); check("then verse", verse.shown, false)
 main:Show(); verse:Show(); settings:Show(); verse:Hide()
 pressEscape(); check("after closing verse by hand, settings next", settings.shown == false and main.shown, true)
+pressEscape(); check("then main", main.shown, false)
+-- Hiding the whole game UI (Alt+Z) fires OnHide while the frame is still shown; nothing changes.
+main:Show(); settings:Show()
+for _, fn in ipairs(settings.hooks.OnHide) do fn(settings) end
+for _, fn in ipairs(main.hooks.OnHide) do fn(main) end
+check("UI hide keeps Escape on settings", UISpecialFrames[2], "DivineDailiesSettings")
+for _, fn in ipairs(main.hooks.OnShow) do fn(main) end
+for _, fn in ipairs(settings.hooks.OnShow) do fn(settings) end
+pressEscape(); check("after UI returns, Escape still closes settings first", settings.shown == false and main.shown, true)
 pressEscape(); check("then main", main.shown, false)
 check("one addon entry only", #UISpecialFrames, 2)
 check("other addons' entries untouched", UISpecialFrames[1], "SomeoneElsesFrame")

@@ -166,7 +166,11 @@ local function createVerseFrame()
         local oldDay = DD.db.dayKey
         DD.ensureDatabase()
         if DD.db.dayKey ~= oldDay then
-            if daysBack > 0 then daysBack = daysBack + 1 end
+            -- Keep showing the same date. The open day moves forward at a reset, and back when
+            -- the reset time is changed to later in the day.
+            if daysBack > 0 then
+                daysBack = math.max(0, daysBack + (DD.db.dayKey > oldDay and 1 or -1))
+            end
             refreshVerse()
         end
     end)

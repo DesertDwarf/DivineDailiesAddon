@@ -130,6 +130,31 @@ function DD.setReset(groupKey, minutes, weekday)
     if DD.refreshSettings then DD.refreshSettings() end
 end
 
+-- Whole days from one period key ("2026-11-02") to another, or nil if either isn't a date.
+-- Measured between noons, so a daylight-saving change can't skew it.
+local function daysBetween(fromKey, toKey)
+    local function noon(key)
+        local year, month, day = key:match("^(%d+)-(%d+)-(%d+)$")
+        if not year then return nil end
+        return time({ year = tonumber(year), month = tonumber(month), day = tonumber(day), hour = 12 })
+    end
+    local from, to = noon(fromKey), noon(toKey)
+    if not from or not to then return nil end
+    return math.floor((to - from) / 86400 + 0.5)
+end
+
+-- Whether the current period replaces the saved one. Periods only move forward: when clocks
+-- go back for daylight saving an hour repeats, and a reset inside it would otherwise reopen
+-- yesterday (or last week) and clear the checks twice. A saved period more than one period
+-- ahead, though, means the PC clock was set wrong and has since been corrected, so start over.
+-- A missing or damaged saved value also starts over. DD.setReset moves keys back on purpose.
+local function isNewPeriod(savedKey, currentKey, periodDays)
+    if type(savedKey) ~= "string" then return true end
+    local days = daysBetween(savedKey, currentKey)
+    if not days then return true end
+    return days > 0 or days < -periodDays
+end
+
 -- Progress and settings live in DivineDailiesDB (declared in the TOC), shared by every
 -- character on the account. The client fills it in before ADDON_LOADED, so this only runs
 -- from that event onward. It also starts a new day or week when a reset boundary has passed.
@@ -157,17 +182,13 @@ function DD.ensureDatabase()
     if type(db.daily) ~= "table" then db.daily = {} end
     if type(db.weekly) ~= "table" then db.weekly = {} end
 
-    -- Periods only move forward. When clocks go back for daylight saving, an hour repeats;
-    -- a reset inside it would otherwise reopen yesterday and clear the checks twice.
-    -- Keys are YYYY-MM-DD, so string order is date order. DD.setReset may move a key
-    -- back on purpose, and sets it directly.
     local today = currentDayKey()
     local week = currentWeekKey()
-    if db.dayKey == nil or today > db.dayKey then
+    if isNewPeriod(db.dayKey, today, 1) then
         db.daily = {}
         db.dayKey = today
     end
-    if db.weekKey == nil or week > db.weekKey then
+    if isNewPeriod(db.weekKey, week, 7) then
         db.weekly = {}
         db.weekKey = week
     end

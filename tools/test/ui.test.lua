@@ -95,5 +95,22 @@ verseFrame.previous.scripts.OnClick(verseFrame.previous)
 check("checkbox hidden on earlier days", scriptureCheck.shown, false)
 verseFrame.today.scripts.OnClick(verseFrame.today)
 check("checkbox back on today", scriptureCheck.shown, true)
+-- The checklist redraws whenever it opens, e.g. after the reminder timer started a new day.
+local function progressTexts()
+  local t = {}
+  for _, f in ipairs(allFrames) do
+    local text = rawget(f, "text")
+    if type(text) == "string" and text:match("^%d+ / 7$") then t[#t + 1] = text end
+  end
+  return table.concat(t, ",")
+end
+for _, item in ipairs(DD.DAILY_ITEMS) do DD.db.daily[item.id] = true end
+DD.refreshAll()
+check("shows 7 / 7", progressTexts():match("7 / 7") ~= nil, true)
+DD.mainFrame:Hide()
+DD.db.daily = {} -- what a new day does while the window is closed
+DD.mainFrame:Show()
+check("redrawn on open", progressTexts():match("7 / 7") == nil, true)
+
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

@@ -69,13 +69,18 @@ local function removeFromEscape(name)
     end
 end
 
+-- Hiding the whole game UI (Alt+Z, cutscenes) also fires OnHide, but the window stays open
+-- (IsShown() is still true) and comes back with the UI; such hides and re-shows don't count.
 function DD.closeWithEscape(frame, name)
     frame:HookScript("OnShow", function()
-        removeFromEscape(name)
+        for _, open in ipairs(escapeStack) do
+            if open == name then return end -- Back from a UI hide: keep its place.
+        end
         escapeStack[#escapeStack + 1] = name
         syncEscapeEntry()
     end)
-    frame:HookScript("OnHide", function()
+    frame:HookScript("OnHide", function(self)
+        if self:IsShown() then return end
         removeFromEscape(name)
         syncEscapeEntry()
     end)
@@ -291,6 +296,9 @@ function DD.createMainFrame()
             end
         end
     end)
+
+    -- The reminder timer may start a new day while the window is closed; redraw on every open.
+    mainFrame:HookScript("OnShow", function() DD.refreshAll() end)
 
     mainFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     mainFrame:SetScript("OnEvent", function(self)

@@ -177,7 +177,9 @@ local function createSettingsFrame()
 
     DD.closeWithEscape(frame, SETTINGS_FRAME_NAME)
     -- Closing the checklist closes settings too, so it never reopens on its own with the checklist.
-    mainFrame:HookScript("OnHide", function() frame:Hide() end)
+    mainFrame:HookScript("OnHide", function(self)
+        if not self:IsShown() then frame:Hide() end -- Not when only the game UI was hidden.
+    end)
     return frame
 end
 

@@ -145,5 +145,30 @@ WALL = { 2026, 11, 2, 1, 30 }; keys()
 check("next day still resets", DD.db.daily.prayer, nil)
 WALL = nil
 
+-- Damaged saved keys start a fresh period instead of breaking.
+WALL = nil
+at(2026, 11, 3, 12, 0)
+DD.db.dayKey = 20261103; DD.db.weekKey = "garbage"
+local ok = pcall(DD.ensureDatabase)
+check("damaged keys don't error", ok, true)
+check("damaged day key replaced", DD.db.dayKey, "2026-11-03")
+check("damaged week key replaced", type(DD.db.weekKey), "string")
+
+-- A clock that was set ahead and then corrected doesn't freeze the lists.
+DD.db.daily = { prayer = true }
+DD.db.dayKey = "2026-11-08" -- saved while the clock read 5 days ahead
+DD.ensureDatabase()
+check("future day key replaced", DD.db.dayKey, "2026-11-03")
+check("checks from the wrong clock cleared", DD.db.daily.prayer, nil)
+DD.db.weekKey = "2026-11-28"
+DD.ensureDatabase()
+check("future week key replaced", DD.db.weekKey < "2026-11-28", true)
+-- One day ahead is the daylight-saving case and is kept.
+DD.db.daily = { prayer = true }
+DD.db.dayKey = "2026-11-04"
+DD.ensureDatabase()
+check("one day ahead kept (DST)", DD.db.dayKey, "2026-11-04")
+check("its checks kept", DD.db.daily.prayer, true)
+
 print(("%d passed, %d failed"):format(passes, failures))
 if failures > 0 then error("tests failed") end

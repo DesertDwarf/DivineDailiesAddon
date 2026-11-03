@@ -160,6 +160,13 @@ tick(1); check("held during cinematic", popupShown(), false)
 CinematicFrame.shown = false
 tick(1); check("shown after cinematic", popupShown(), true)
 
+-- Hiding the whole game UI (Alt+Z, cutscenes) fires OnHide while the pop-up is still shown:
+-- nothing is answered.
+local dueBefore = hydrate().nextDue
+popup().scripts.OnHide(popup())
+check("UI hide answers nothing", hydrate().nextDue, dueBefore)
+check("UI hide keeps the row", popupText(), "Time to hydrate!")
+
 -- Escape (closing without a button) counts as DONE.
 popup():Hide()
 check("escape restarts timer", hydrate().nextDue, NOW + 30 * 60)

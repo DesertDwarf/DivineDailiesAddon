@@ -67,7 +67,7 @@ The timers count time you're logged in: logging in starts them over, but a `/rel
 Addons can't open a web browser, so links open a small box with the address already selected. Press Ctrl+C to copy it, then paste it into your browser.
 
 - **xpchurch.com**, at the bottom left of the checklist window: XP Church's website.
-- **www.bible.com**, in the verse window's credit line, once the addon uses YouVersion's Verse of the Day.
+- **www.bible.com**, in the verse window's credit line, as YouVersion asked.
 
 ## Settings
 
@@ -91,6 +91,7 @@ Requires Node 18 or later. The `tools` folder isn't included in releases. Run `n
 ### The verse list
 
 - `node tools/build-verses.js --sample` repeats `tools/sample-references.txt` through the year.
-- `YVP_APP_KEY=<key> node tools/build-verses.js --youversion` uses YouVersion's verse-of-the-day calendar for the references. Only do this once YouVersion has agreed to the addon including their calendar.
+- `node tools/build-verses.js --youversion` uses YouVersion's Verse of the Day calendar for the references (YouVersion agreed to the addon storing them). It needs the YouVersion app key in the `YVP_APP_KEY` environment variable; never put the key in a file in the repo.
+- Add `--bible=<id>` to take the text from that YouVersion Bible instead of the KJV. Only do this for a translation whose publisher allows the text to be stored in the addon; NIV (Biblica) does not without separate written permission.
 
 Either way, the verse text comes from the public-domain King James Version, through bible-api.com. Re-run once a year and release the new `Verses.lua`.
