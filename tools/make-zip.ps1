@@ -43,7 +43,7 @@ try {
 
     # Show the real version in the in-game AddOns list instead of the packager placeholder.
     $toc = Join-Path $addon 'DivineDailies.toc'
-    (Get-Content $toc -Raw).Replace('@project-version@', $label) |
+    (Get-Content $toc -Raw).Replace('@project-version@', "v$label") # Same as the release packager: v1.2.0-beta.2 |
         Set-Content -Path $toc -NoNewline -Encoding ASCII
 
     New-Item -ItemType Directory -Path 'dist' -Force | Out-Null
