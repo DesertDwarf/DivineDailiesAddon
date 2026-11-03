@@ -85,7 +85,7 @@ A guild post is sent only when you click the last unchecked item in a list while
 Requires Node 18 or later. The `tools` folder isn't included in releases. Run `npm install` in `tools` once.
 
 - `npm test` (in `tools`) checks every Lua file's syntax and runs the tests in `tools/test`, outside the game.
-- `tools/make-zip.bat` builds a test zip in `dist`.
+- `tools/make-zip.bat` builds a test zip in `dist`. A commit tagged with a version, such as `v1.2.0-beta.2`, is named after the tag; any other commit is named `1.2.0-<commit>`. Test builds for the pastor get the next beta tag: `git tag -a v1.2.0-beta.3 -m "..."`.
 - `tools/deploy.bat` builds that zip and installs it into each AddOns folder listed in `tools/deploy-targets.txt` (one per line; the file stays on your computer). Add `-WhatIf` to only show what it would do. Then `/reload` in game, or restart it if files were added or removed.
 
 ### The verse list

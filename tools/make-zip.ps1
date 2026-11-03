@@ -1,8 +1,8 @@
-# Builds dist\DivineDailies-v<version>-<commit>.zip for hand-delivered test builds.
+# Builds dist\DivineDailies-v<version>.zip for hand-delivered test builds.
 # Run it through make-zip.bat. Releases on CurseForge use the packager instead (see .pkgmeta).
 #
-# The version comes from the first "## v" heading in CHANGELOG.md; the short commit hash
-# tells test builds apart. The zip holds a single DivineDailies folder with the files the
+# Test builds for the pastor are tagged v<version>-beta.<n> (see README); other builds are named
+# after CHANGELOG.md's first "## v" heading and the short commit hash. The zip holds a single DivineDailies folder with the files the
 # TOC loads, plus Media, README.md and CHANGELOG.md.
 
 $ErrorActionPreference = 'Stop'
@@ -13,11 +13,18 @@ $heading = Select-String -Path 'CHANGELOG.md' -Pattern '^## v(\S+)' | Select-Obj
 if (-not $heading) { throw 'No "## v<version>" heading found in CHANGELOG.md.' }
 $version = $heading.Matches[0].Groups[1].Value
 
-$commit = (& git rev-parse --short HEAD 2>$null)
-if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'nogit' }
+# A commit tagged with a version (for example v1.2.0-beta.2) is named after the tag; any other
+# commit is named <CHANGELOG version>-<short hash>.
+$tag = (& git describe --tags --exact-match --match 'v*' HEAD 2>$null)
+if ($LASTEXITCODE -eq 0 -and $tag) {
+    $label = $tag.Substring(1)
+} else {
+    $commit = (& git rev-parse --short HEAD 2>$null)
+    if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'nogit' }
+    $label = "$version-$commit"
+}
 $dirty = (& git status --porcelain 2>$null)
-if ($dirty) { $commit = "$commit-modified" }
-$label = "$version-$commit"
+if ($dirty) { $label = "$label-modified" }
 
 # Files the TOC loads: every line that isn't blank or a "#" comment/directive.
 $tocFiles = Get-Content 'DivineDailies.toc' | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
