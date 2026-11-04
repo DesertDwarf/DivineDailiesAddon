@@ -79,7 +79,7 @@ local function popupText()
   table.sort(lines)
   return table.concat(lines, "\n")
 end
-local ROW_LABELS = { ["DONE"] = true, ["SNOOZE 10 MIN"] = true, ["DONE FOR TODAY"] = true }
+local ROW_LABELS = { ["CLOSE"] = true, ["SNOOZE 10 MIN"] = true, ["DONE FOR TODAY"] = true }
 -- Clicks a button by its label. Popup buttons must be on a visible row; "which" picks the row
 -- whose message contains it (otherwise the first visible row).
 local function click(label, which)
@@ -128,7 +128,7 @@ tick(30)
 check("no second popup while one is open", popupText(), "Time to hydrate!")
 
 -- DONE restarts the full interval.
-click("DONE")
+click("CLOSE")
 check("DONE closes", popupShown(), false)
 check("DONE restarts timer", hydrate().nextDue, NOW + 30 * 60)
 check("DONE says when the next one is", lastChat(), "HYDRATE: next reminder at 5:30 PM.")
@@ -149,7 +149,7 @@ check("snooze timer", hydrate().nextDue, NOW + 10 * 60)
 check("SNOOZE says until when", lastChat(), "HYDRATE: snoozed until 5:45 PM.")
 tick(9); check("snoozed 9 min", popupShown(), false)
 tick(1); check("snooze over", popupShown(), true)
-click("DONE")
+click("CLOSE")
 
 -- Boss encounters and cinematics hold it too (out of combat between pulls counts).
 inEncounter = true
@@ -199,7 +199,7 @@ tick(30)
 check("combined popup", popupText(), "Time to hydrate!\nTime to move your body!")
 
 -- Each row has its own buttons: DONE on HYDRATE leaves MOVE YOUR BODY waiting.
-click("DONE", "hydrate")
+click("CLOSE", "hydrate")
 check("hydrate row answered", hydrate().nextDue, NOW + 30 * 60)
 check("popup stays open for the other row", popupShown(), true)
 check("only movement left", popupText(), "Time to move your body!")
@@ -247,12 +247,12 @@ DD.db.daily.hydrate = true
 hydrate().nextDue = NOW; movement().nextDue = NOW
 tick(0)
 check("checked hydrate still reminds", popupText(), "Time to hydrate!")
-click("DONE")
+click("CLOSE")
 -- Turning repeating on for movement brings its reminder back.
 movement().repeating = true; movement().nextDue = NOW
 tick(0)
 check("repeating movement reminds after checked", popupText(), "Time to move your body!")
-click("DONE")
+click("CLOSE")
 
 -- /dailies reset daily undoes DONE FOR TODAY and restarts the timers.
 hydrate().doneDay = DD.db.dayKey; movement().doneDay = DD.db.dayKey
@@ -282,6 +282,12 @@ check("bad nextDue -> number", type(hydrate().nextDue), "number")
 -- The settings window and TEST preview build and leave timers alone.
 SlashCmdList.DIVINEDAILIES("reminders")
 indexButtons()
+local function hasText(text)
+  for _, f in ipairs(allFrames) do if rawget(f, "text") == text then return true end end
+  return false
+end
+check("Escape label uses the pastor's wording", hasText("When hitting ESC the popup will:"), true)
+check("Escape choice shows CLOSE by default", hasText("CLOSE"), true)
 local before = hydrate().nextDue
 click("TEST REMINDER")
 check("test shows popup", popupShown(), true)

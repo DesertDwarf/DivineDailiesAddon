@@ -94,14 +94,14 @@ end
 
 -- What Escape on the pop-up does, chosen on the REMINDERS tab: DONE unless set otherwise.
 local ESCAPE_ACTIONS = { "done", "snooze", "today" }
-local ESCAPE_LABELS = { done = "DONE", snooze = "SNOOZE 10 MIN", today = "DONE FOR TODAY" }
+local ESCAPE_LABELS = { done = "CLOSE", snooze = "SNOOZE 10 MIN", today = "DONE FOR TODAY" }
 local function escapeAction()
     local action = DD.db.settings.reminderEscape
     return ESCAPE_LABELS[action] and action or "done"
 end
 
 -- Applies one answer to one reminder and says in chat what happened, since the pop-up row
--- disappears. DONE starts its timer over, SNOOZE brings it back in 10 minutes, DONE FOR TODAY
+-- disappears. CLOSE starts its timer over, SNOOZE brings it back in 10 minutes, DONE FOR TODAY
 -- quiets it until the daily reset (and may check the habit off). Messages for answers made
 -- by pressing Escape start with "closed, ".
 local function answer(reminder, action, viaEscape)
@@ -164,7 +164,7 @@ local function createRow(frame, reminder)
     today:SetPoint("RIGHT", row, "RIGHT", -20, 0)
     local snooze = rowButton(row, "SNOOZE 10 MIN", 120, function() answerRow(reminder, "snooze") end)
     snooze:SetPoint("RIGHT", today, "LEFT", -8, 0)
-    local done = rowButton(row, "DONE", 70, function() answerRow(reminder, "done") end)
+    local done = rowButton(row, "CLOSE", 70, function() answerRow(reminder, "done") end)
     done:SetPoint("RIGHT", snooze, "LEFT", -8, 0)
     row:Hide()
     return row
@@ -397,9 +397,9 @@ function DD.buildReminderPage(page)
     -- What Escape does on the pop-up, for every row still showing.
     local escapeLabel = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     escapeLabel:SetPoint("LEFT", page, "TOPLEFT", 30, y - 14)
-    escapeLabel:SetText("When Escape closes the pop-up")
+    escapeLabel:SetText("When hitting ESC the popup will:") -- The pastor's wording.
     local escapeValue = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    escapeValue:SetPoint("CENTER", page, "TOPLEFT", 320, y - 14)
+    escapeValue:SetJustifyH("CENTER")
     local function stepEscape(direction)
         local index = 1
         for i, action in ipairs(ESCAPE_ACTIONS) do
@@ -409,8 +409,14 @@ function DD.buildReminderPage(page)
         DD.db.settings.reminderEscape = ESCAPE_ACTIONS[index]
         escapeValue:SetText(ESCAPE_LABELS[ESCAPE_ACTIONS[index]])
     end
-    DD.optionButton(page, "<", 28, 220, y, function() stepEscape(-1) end)
-    DD.optionButton(page, ">", 28, 392, y, function() stepEscape(1) end)
+    -- The arrows follow the label, so a longer label can't run into them; the choice sits
+    -- centered between them.
+    local previous = DD.optionButton(page, "<", 28, 0, y, function() stepEscape(-1) end)
+    previous:ClearAllPoints()
+    previous:SetPoint("LEFT", escapeLabel, "RIGHT", 10, 0)
+    local nextChoice = DD.optionButton(page, ">", 28, 410, y, function() stepEscape(1) end)
+    escapeValue:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+    escapeValue:SetPoint("RIGHT", nextChoice, "LEFT", -4, 0)
     syncs[#syncs + 1] = function() escapeValue:SetText(ESCAPE_LABELS[escapeAction()]) end
     y = y - 36
 
