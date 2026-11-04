@@ -2,15 +2,12 @@
 
 ## v1.2.0
 
-First release under the name Divine Dailies (formerly XP Church Checklist).
+First public release. Divine Dailies grew out of XP Church Checklist, which was shared within XP Church.
 
-- Works on retail (12.1) and World of Warcraft: Forever (1.60.1), and loads on Classic Era (1.15.9).
-- New commands: `/dailies` and `/divine`. `/xpc` still works.
-- `/dailies help` lists every command, including `/xpc`.
-- Closing the checklist also closes its settings window.
-- Guild posts use the current chat API.
-- New verse of the day window (`/dailies verse`, or the button in the checklist). Read earlier verses back to January 1 with PREVIOUS and NEXT. Verses follow YouVersion's Verse of the Day calendar, in the King James Version. On today's verse, a checkbox marks SCRIPTURE done.
-- Links you can copy: xpchurch.com in the checklist window, and www.bible.com with the verse credit.
-- Optional hydrate and move-your-body reminders (the REMINDERS tab in Settings, or `/dailies reminders`), off by default. Each has its own interval and can stop once its habit is checked. They wait until you're out of combat, boss fights and cinematics. Each reminder gets its own row in the pop-up with CLOSE, SNOOZE 10 MIN and DONE FOR TODAY, which can also check the habit off (on by default).
-- Escape closes one window per press, most recently opened first.
-- Choose your own reset times: the daily reset time, and the weekly reset day and time. Change them in Settings (15-minute steps) or with `/dailies reset-time`. The defaults are still midnight and Saturday 11:59 PM, and changing them keeps your current checks.
+- A daily and weekly checklist of real-life habits for faith, health and life, shared by every character on your account. Open it with `/dailies`, `/divine` or `/xpc`.
+- Choose when the lists reset: the daily reset time, and the weekly reset day and time. By default dailies reset at midnight and weeklies on Saturday at 11:59 PM.
+- Verse of the day in its own window (`/dailies verse`), following YouVersion's Verse of the Day calendar in the King James Version. Read earlier verses back to January 1, and mark SCRIPTURE done from today's verse.
+- Optional hydrate and move-your-body reminders, off by default (`/dailies reminders`). Each has its own interval. They wait until you're out of combat, boss fights and cinematics. Each reminder in the pop-up has CLOSE, SNOOZE 10 MIN and DONE FOR TODAY, and you choose what Escape does.
+- An optional message to guild chat when you finish all your dailies or weeklies, once per reset.
+- Links to xpchurch.com and www.bible.com that you can copy into your browser.
+- Works on Retail, Classic Era and World of Warcraft: Forever.
