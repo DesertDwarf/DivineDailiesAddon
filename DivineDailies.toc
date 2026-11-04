@@ -5,6 +5,9 @@
 ## Notes: A daily and weekly habit checklist from XP Church.
 ## SavedVariables: DivineDailiesDB
 ## X-Localizations: enUS
+## X-Website: https://xpchurch.com
+## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1782783
 
 Core.lua
 Verses.lua
