@@ -6,7 +6,7 @@ name: Package and release
 on:
   push:
     tags:
-      - 'v*' # Only version tags (v1.2.0, v1.2.0-beta.2) make releases.
+      - 'v*' # Only version tags (v1.0.0, v1.0.1-beta.1) make releases.
 
 # Needed so the packager can attach the zip to a GitHub release.
 permissions:

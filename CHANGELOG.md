@@ -1,6 +1,6 @@
 # Divine Dailies
 
-## v1.2.0
+## v1.0.0
 
 First public release. Divine Dailies grew out of XP Church Checklist, which was shared within XP Church.
 

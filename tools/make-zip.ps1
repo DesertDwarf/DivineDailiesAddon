@@ -13,7 +13,7 @@ $heading = Select-String -Path 'CHANGELOG.md' -Pattern '^## v(\S+)' | Select-Obj
 if (-not $heading) { throw 'No "## v<version>" heading found in CHANGELOG.md.' }
 $version = $heading.Matches[0].Groups[1].Value
 
-# A commit tagged with a version (for example v1.2.0-beta.2) is named after the tag; any other
+# A commit tagged with a version (for example v1.0.1-beta.1) is named after the tag; any other
 # commit is named <CHANGELOG version>-<short hash>.
 # git prints "no tag exactly matches" when there's no tag; Windows PowerShell would treat that
 # as a fatal error under 'Stop', so relax it for this one call.
@@ -47,7 +47,7 @@ try {
     Copy-Item 'Media' -Destination $addon -Recurse
 
     # Show the real version in the in-game AddOns list instead of the packager placeholder,
-    # written as the release packager does: v1.2.0-beta.2.
+    # written as the release packager does: v1.0.1-beta.1.
     $toc = Join-Path $addon 'DivineDailies.toc'
     (Get-Content $toc -Raw).Replace('@project-version@', "v$label") |
         Set-Content -Path $toc -NoNewline -Encoding ASCII
