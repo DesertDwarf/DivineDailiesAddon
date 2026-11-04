@@ -9,3 +9,4 @@ ignore:
   - .gitattributes
   - .gitignore
   - tools
+  - art
