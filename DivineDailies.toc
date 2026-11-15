@@ -3,6 +3,7 @@
 ## Version: @project-version@
 ## Author: XP Church
 ## Notes: A daily and weekly habit checklist from XP Church.
+## IconTexture: Interface\AddOns\DivineDailies\Media\Icon
 ## SavedVariables: DivineDailiesDB
 ## X-Localizations: enUS
 ## X-Website: https://xpchurch.com
